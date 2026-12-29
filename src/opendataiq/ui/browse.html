@@ -37,7 +37,8 @@ button.go:hover:not(:disabled){background:var(--fill);filter:brightness(1.1)}
 form{display:flex;gap:8px}
 input,select{height:42px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);padding:0 12px}
 input{flex:1;width:100%;font-size:16px}
-.top{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* Reaches up to the edge of the card, so scrolling to it shows the whole top. */
+.top{margin-top:-18px;padding-top:18px;display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .top h1{flex:1 1 200px}
 .top .pickers{display:flex;gap:8px;align-items:center}
 .top select{max-width:240px}
@@ -149,7 +150,7 @@ a{color:var(--blue)}
 .pages [aria-current]{border-color:var(--rule);background:var(--wash);font-weight:600}
 .pages span{color:var(--muted);min-width:16px;text-align:center}
 .oops{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-@media(max-width:520px){.pages{gap:1px}.pages button{min-width:33px;padding:4px}#app{padding:14px}.topics{grid-template-columns:minmax(0,1fr)}.filters,.filters select{width:100%;max-width:none}.ask form{flex-direction:column}.ask input{flex:none}button:not(.link){min-height:44px}input,select{height:44px;font-size:16px}.get{width:44px;height:44px}.files .f{flex-wrap:wrap;gap:0 10px;padding:6px}.files .f b{flex:1}.files .f span{flex:0 0 100%;margin-left:21px;padding-right:21px;text-align:left;font-size:13px}
+@media(max-width:520px){.pages{gap:1px}.pages button{min-width:33px;padding:4px}#app{padding:14px}.top{margin-top:-14px;padding-top:14px}.topics{grid-template-columns:minmax(0,1fr)}.filters,.filters select{width:100%;max-width:none}.ask form{flex-direction:column}.ask input{flex:none}button:not(.link){min-height:44px}input,select{height:44px;font-size:16px}.get{width:44px;height:44px}.files .f{flex-wrap:wrap;gap:0 10px;padding:6px}.files .f b{flex:1}.files .f span{flex:0 0 100%;margin-left:21px;padding-right:21px;text-align:left;font-size:13px}
 .struct thead{display:none}.struct tr{display:block;padding:9px 12px}.struct tr+tr{border-top:1px solid var(--rule)}.struct td{display:block;border:0;padding:0}.struct td:first-child{display:inline;min-width:0;font-weight:600;margin-right:8px}.struct td:nth-child(2){display:inline;color:var(--muted)}.struct td:last-child{min-width:0}}
 .portals .note{align-self:center}
 .portals form{flex:1 1 100%;flex-wrap:wrap}.portals form input{flex:1 1 220px;width:auto}.portals form .note{flex:1 1 100%}
@@ -287,10 +288,13 @@ async function load(work, show, instead) {
     if (mine === turn) view.removeAttribute('aria-busy');
   }
 }
+let started = false;  // the first page doesn't scroll, so opening the explorer leaves the chat where it is
 function page(...nodes) {
   status.replaceChildren();
   view.replaceChildren(...nodes.filter(Boolean));
   view.querySelector('h2')?.focus({ preventScroll: true });
+  // The button that was clicked may be far down a long page. The header, as `nearest` ignores what is taller than the window.
+  if (started) document.querySelector('.top').scrollIntoView({ block: 'nearest' });
 }
 function title(text) { const h = el('h2', '', text); h.tabIndex = -1; return h; }
 
@@ -302,6 +306,7 @@ function opened(res) {
   else if (d?.view === 'topics') { home = d; topics(); }
   else if (d?.view === 'results') list({ query: d.query || '', group: d.group || 'all', portal: d.portal_id }, d, '');
   else view.replaceChildren(el('p', 'note oops', 'The catalogue could not be loaded. Try a search.'));
+  started = true;
 }
 
 // ---------------------------------------------------------------- topics
@@ -378,7 +383,6 @@ function pager(args, d, name) {
   if (pages < 2) return null;
   return pageNav(pages, at, n => load(() => call('ckan_browse_datasets', { ...args, offset: (n - 1) * size }), more => {
     list({ ...args, offset: (n - 1) * size }, more, name);
-    view.querySelector('h2').scrollIntoView({ block: 'nearest' });  // the page buttons are at the bottom of a long list
   }, `Show me page ${n} of the ${oneLine(name || args.query || d.group_title, 100)} datasets in OpenDataIQ.`), 'Pages of results');
 }
 function pageNav(pages, at, go, label) {
