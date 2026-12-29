@@ -1,0 +1,86 @@
+// OpenDataIQ's look, on top of the Just the Docs theme. Colours match the explorer (src/opendataiq/ui/browse.html).
+
+:root {
+  --blue: #1666c0;
+  --blue-dark: #0f4f98;
+  --tint: #eef5fd;
+  --bar: #cfe2f8;
+  --ink: #191919;
+  --muted: #5f5f5b;
+  --rule: #dddcd5;
+}
+
+body { color: #33332f; }
+h1, h2, h3, h4, h5, h6 { color: var(--ink); }
+a { color: var(--blue); }
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+// Sidebar and header
+.site-title { color: var(--ink); font-weight: 700; }
+.side-bar { background-color: #f8f9fb; }
+.main-header { border-bottom: 0; }
+.main-content-wrap { padding-top: 0.5rem; }
+.main .main-content main > h1:first-child { margin-top: 0; }
+.nav-list .nav-list-item .nav-list-link { border-radius: 8px; margin: 2px 8px; }
+.nav-list .nav-list-item .nav-list-link:hover { background-image: none; background-color: var(--tint); }
+.nav-list .nav-list-item .nav-list-link.active {
+  background-image: none;
+  background-color: var(--bar);
+  color: var(--blue-dark);
+}
+
+// Text
+.main-content h1 { font-weight: 700; letter-spacing: -0.02em; }
+.main-content h2 { margin-top: 2.2em; padding-top: 1em; border-top: 1px solid var(--rule); font-weight: 600; }
+.main-content h1 + h2 { margin-top: 1em; padding-top: 0; border-top: 0; }
+.main-content h3 { font-weight: 600; }
+.main-content code { border-radius: 5px; }
+
+// Buttons
+.main-content .btn { border-radius: 10px; padding: 0.6em 1.2em; margin: 0 8px 8px 0; font-weight: 600; color: var(--blue); }
+.main-content .btn-primary { background-color: var(--blue); background-image: none; color: #fff; }
+.main-content .btn-primary:hover { background-color: var(--blue-dark); background-image: none; color: #fff; }
+
+// Screenshots
+.main-content img {
+  display: block;
+  margin: 1em 0 1.5em;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
+
+// Tables
+.table-wrapper { border-radius: 10px; box-shadow: none; border: 1px solid var(--rule); }
+.main-content table { border-collapse: collapse; }
+.main-content th { background-color: var(--tint); color: var(--ink); text-align: left; }
+
+// Home page
+.main-content .lead { font-size: 1.5rem; line-height: 1.35; color: var(--blue); }
+
+.main-content ul.cards, .main-content ul.asks { padding-left: 0; margin: 1.2em 0; list-style: none; }
+.main-content ul.cards > li::before, .main-content ul.asks > li::before { content: none; }
+
+.main-content ul.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.main-content ul.cards > li {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--bar);
+  border-radius: 12px;
+}
+.main-content ul.cards strong { display: block; margin-bottom: 4px; font-size: 1.05rem; color: var(--ink); }
+
+.main-content ul.asks { display: flex; flex-wrap: wrap; gap: 10px; }
+.main-content ul.asks > li { margin: 0; padding: 8px 16px; border-radius: 20px; background-color: var(--tint); color: var(--blue-dark); }
+
+// Freshness labels
+.main-content code.label-good, .main-content code.label-warn, .main-content code.label-plain {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.main-content code.label-good { background-color: #e3f4e6; color: #006411; }
+.main-content code.label-warn { background-color: #fdf1d8; color: #7a4f00; }
+.main-content code.label-plain { background-color: #ecebe7; color: #4c4c48; }
