@@ -144,8 +144,10 @@ async def test_small_pages_do_not_cut_totals(engine, fake, monkeypatch):
     out = await engine.query("pat-2026", columns=["Trips"], sort="Trips desc")
     assert out["rows"] == [[100], [20], [9], [None]]  # sorted here, from every page
     assert (await engine.list_values("pat-2026", "Trips"))["values"] == ["9", "20", "100", ""]
-    monkeypatch.setattr(engine_module, "MAX_REQUESTS", 1)
-    with pytest.raises(QueryError, match="more than the 2"):
+    monkeypatch.setattr(engine_module, "MAX_REQUESTS", 1)  # for lists and rows; totals have their own limit
+    assert (await engine.aggregate("pat-2026"))["overall"] == {"count": 4}
+    monkeypatch.setattr(engine_module, "TOTAL_REQUESTS", 1)
+    with pytest.raises(QueryError, match="more than the 2 that can be totalled, as this portal sends only 2 at a time"):
         await engine.aggregate("pat-2026")
 
 

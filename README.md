@@ -178,7 +178,8 @@ The explorer, charts and maps need an app that supports
   names used by a number of portals (see `metadata.py`) and marks datasets `current`, `overdue`, `stale`, `old`,
   `static` or `unknown`. Expect many `unknown` on portals that don't record a schedule.
 - **Page size:** some portals send only 1,000 rows at a time. The server reads as many pages as a total needs, up to
-  1.5 million rows or 100 pages, and refuses larger ones rather than give a partial total.
+  1.5 million rows or 250 pages (250,000 rows on portals that send 1,000), and refuses larger ones rather than give a
+  partial total.
 - **Dates such as 1/02/2024:** the server looks at the column to see whether the day or the month comes first. If the
   column doesn't show it, `CKAN_DATE_ORDER` decides and the answer says so.
 - **Numbers stored as text** are returned and sorted as numbers. Columns the publisher declares as text, such as

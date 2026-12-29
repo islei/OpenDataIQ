@@ -26,6 +26,7 @@ MAX_PAGE = 1000           # rows returned to the model per ckan_query_table call
 LOCAL_SORT_LIMIT = 10000  # numeric-as-text sorts are re-done client-side up to this many matching rows
 PAGE_LIMIT = 32000        # CKAN's usual maximum page size; a portal can set a lower one
 MAX_REQUESTS = 100        # pages read for one answer, for portals with small pages
+TOTAL_REQUESTS = 250      # and for a total, which is refused if it can't have every row: about a minute at 1,000 rows a page
 SCAN_LIMIT = 320000       # rows ckan_list_values reads at most (about 10 requests, a few seconds)
 AGGREGATE_LIMIT = 1_500_000  # rows ckan_aggregate_table reads at most; it refuses rather than give partial totals
 SCAN_PARALLEL = 3         # pages requested at once
@@ -317,10 +318,12 @@ class Engine(Catalog):
 
         first = await page(0)
         total, step = first.get("total", 0), len(first.get("records", []))
-        limit = min(limit, max(1, step) * MAX_REQUESTS)  # portals set their own page size: 32,000 rows, or only 1,000
+        limit = min(limit, max(1, step) * (TOTAL_REQUESTS if refuse else MAX_REQUESTS))  # portals set their own page size: 32,000 rows, or only 1,000
         if refuse and total > limit:
-            raise QueryError({"error": f"{total} rows match, more than the {limit} that can be totalled",
-                              "hint": "Add exact-match filters (range filters and near do not reduce this number)."})
+            raise QueryError({"error": f"{total} rows match, more than the {limit} that can be totalled"
+                              + (f", as this portal sends only {step} at a time" if limit < AGGREGATE_LIMIT else ""),
+                              "hint": "Add exact-match filters (range filters and near do not reduce this number). Counts and "
+                                      "sums can also be read for each value of a column in turn, then added up."})
         if total and not step:
             raise PortalError(f"The portal says {total} rows match but sent none of them. Try again later")
         yield first.get("records", []), total

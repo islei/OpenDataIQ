@@ -388,7 +388,8 @@ def create_server(hub: Hub | Engine) -> MCPServer:
     @mcp.tool(**_reads("Total or average a table"), description=_about(hub, """
         Count, sum or average a table from {portal} by group, over all matching rows: rankings ("which districts have
         the most crashes"), trends by year, and totals. `overall` covers every group, including those not
-        returned, so it can be used for shares. Reads up to 1.5 million rows; large tables take some seconds."""))
+        returned, so it can be used for shares. Reads up to 1.5 million rows, or 250,000 on portals that send
+        1,000 at a time; large tables can take a minute."""))
     async def ckan_aggregate_table(
         resource_id: Annotated[str, Field(description=TABLE_ID)],
         group_by: Annotated[list[str] | None, Field(
