@@ -6,6 +6,10 @@ An MCP server that lets AI assistants find, read and cite open data from any [CK
 
 Connects to the CKAN data portals you choose, searches the datasets, reads and analyses the data tables.
 
+<img src="docs/images/demo.gif" alt="Typing &quot;Open OpenDataIQ&quot; in Claude opens the explorer in the chat. Then searching Canada's open data portal for electric vehicles, opening a dataset and asking two questions about it: a bar chart shows which car models had the most incentive requests, and a line chart shows requests peaking in April 2026, halving in May and climbing again from August, each followed by the main findings and the source. Next, selecting a row in one of the files and clicking Ask about this row gives an explanation of that row, and doing the same for a column in the Table structure tab explains what its codes mean. Last, the expand button opens the explorer in its own pane beside the chat" width="700">
+
+Search for a dataset, ask questions about it, ask about a single row, and open the explorer beside the chat.
+
 Ask questions like:
 
 - "What data do you have?"
@@ -116,6 +120,8 @@ Or open a file, select a row and click **Ask about this row**:
 You get the record explained in plain English:
 
 <img src="docs/images/row-answer.png" alt="An explanation of one row: Alberta had 347 wildfires of 0.11 to 1.0 hectares in 1990, compared with other sizes, years and places, with the source" width="700">
+
+To understand a column, select it in the **Table structure** tab and click **Ask about this column**.
 
 ### Manage your portals
 
