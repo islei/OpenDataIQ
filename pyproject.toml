@@ -1,5 +1,5 @@
 [project]
-name = "opendataiq"
+name = "OpenDataIQ"
 version = "0.2.3"
 description = "MCP server for any CKAN open data portal: search, freshness-aware dataset selection, datastore queries, charts and maps"
 readme = "README.md"
