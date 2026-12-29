@@ -46,6 +46,18 @@ def abandoned_after(interval: int) -> int:
     return max(365, 4 * interval)
 
 
+def outgrown(package: dict, stated_end: date | None, replaced: date | None) -> bool:
+    """Whether the stated end of the data was left behind: its file was replaced after later releases were due.
+    A file is always uploaded some time after its period ends, so a later date alone says nothing."""
+    _, interval, static = metadata.frequency(package)
+    return bool(stated_end and replaced and interval and not static
+                and (replaced - stated_end).days > allowed_lag(interval))
+
+
+def file_replaced(resource: dict) -> date | None:
+    return _files_updated([resource])
+
+
 def freshness(package: dict, today: date | None = None) -> dict:
     """`package` has its resources' periods under period_start and period_end (metadata.with_periods)."""
     today = today or date.today()
@@ -53,6 +65,8 @@ def freshness(package: dict, today: date | None = None) -> dict:
     freq, interval, static = metadata.frequency(package)
     file_end = max((d for r in resources if (d := _d(r.get("period_end")))), default=None)
     stated_end, replaced = _d(metadata.period(package)[1]), _files_updated(resources)
+    if left_behind := not file_end and outgrown(package, stated_end, replaced):
+        stated_end, was = None, stated_end
     to = file_end or stated_end or replaced or _d(metadata.updated(package))
     out: dict[str, Any] = {"update_frequency": freq, "data_to": to.isoformat() if to else None}
     if to is None:
@@ -85,7 +99,11 @@ def freshness(package: dict, today: date | None = None) -> dict:
     else:
         out["status"] = "unknown"
         out["reason"] = f"Update schedule is '{freq}'; judge by data_to."
-    if not (file_end or stated_end):
+    if left_behind:
+        out["data_to_is"] = "last update"
+        out["note"] = (f"data_to is when a file was last replaced. The portal still says the data ends {was.isoformat()}, which "
+                       "looks out of date: check the dates in the table.")
+    elif not (file_end or stated_end):
         out["data_to_is"] = "last update"
         out["note"] = ("data_to is when a file was last replaced" if replaced else
                        "data_to is when the publisher says it last changed") + "; the coverage period is not published."

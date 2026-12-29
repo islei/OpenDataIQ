@@ -175,6 +175,12 @@ class Engine(Catalog):
                     col[k] = a[k]
             cols.append(col)
         names = [f["id"] for f in fields]
+        if "period_unknown" in out["source"]:
+            # A column of full dates, e.g. 2026-11-30: the portal can sort those even where it holds them as text.
+            dated = next((n for n in names if (vs := [v for rec in res.get("records", []) if (v := rec.get(n))])
+                          and all(re.match(r"\d{4}-\d{2}-\d{2}", str(v)) for v in vs)), None)
+            if dated:
+                await self._real_period(r, dated, out["source"])
         out["total_rows"] = res.get("total")
         out["columns"] = cols
         out["sample"] = {"columns": names,
@@ -518,6 +524,9 @@ class Engine(Catalog):
         limit, offset = max(1, min(limit, MAX_PAGE)), max(0, offset)
         page = table if every_group else table[offset: offset + limit]
         out: dict[str, Any] = {"source": await self._source(r), "rows_aggregated": rows_used}
+        dated = next((k.column for k in keys if k.part), None)
+        if dated and "period_unknown" in out["source"]:
+            await self._real_period(r, dated, out["source"])
         if keys:
             out |= {"total_groups": len(table), "offset": offset, "returned": len(page), "columns": labels,
                     "rows": page}
@@ -539,25 +548,37 @@ class Engine(Catalog):
         period = [edge(r.get("period_start"), False), edge(r.get("period_end"), True)]
         if key.part is None:
             return period[0], period[1]
+        first, last = await self._dates_in(r, key.column)
+        return (min((d for d in (first, period[0]) if d), default=None),
+                max((d for d in (last, period[1]) if d), default=None))
 
+    async def _real_period(self, r: dict, column: str, source: dict) -> None:
+        """Give the table's own first and last date in place of a stated period that was left behind."""
+        first, last = await self._dates_in(r, column, whole_months=False)
+        if first and last:
+            del source["period_unknown"]
+            source["period"] = [first.isoformat(), last.isoformat()]
+            source["period_from"] = f"the first and last {column} in the table"
+
+    async def _dates_in(self, r: dict, column: str, whole_months: bool = True) -> tuple[date | None, date | None]:
+        """The first and last date in a column, or None where the portal's order can't tell. A last date on the first of a
+        month stands for that month, unless not `whole_months`."""
         async def end_of(order: str, last: bool) -> date | None:
             async def value(offset: int = 0) -> Any:
-                res = await self._sorted([(key.column, order == "desc")], resource_id=r["id"], fields=[key.column],
+                res = await self._sorted([(column, order == "desc")], resource_id=r["id"], fields=[column],
                                          limit=1, offset=offset)
-                return (res.get("records") or [{}])[0].get(key.column)
+                return (res.get("records") or [{}])[0].get(column)
             try:
                 v = await value()
                 if v == "":  # empty text sorts before every date: step over it
                     blank = await self.client.action("datastore_search", resource_id=r["id"], limit=0,
-                                                     filters={key.column: ""})
+                                                     filters={column: ""})
                     v = await value(blank.get("total", 0))
             except PortalError:
                 return None
             d = edge(v, last)
             return d if d and (d.year, d.month) <= (self.today.year, self.today.month) else None  # not a typo
-        first, last = await asyncio.gather(end_of("asc", False), end_of("desc", True))
-        return (min((d for d in (first, period[0]) if d), default=None),
-                max((d for d in (last, period[1]) if d), default=None))
+        return tuple(await asyncio.gather(end_of("asc", False), end_of("desc", whole_months)))
 
     # ---------------------------------------------------------------- chart
     async def chart(self, resource_id: str, group_by: str, metric: str = "count", split_by: str | None = None,

@@ -90,7 +90,13 @@ def test_freshness_with_a_stated_end_left_behind():
     p = {"frequency": "daily", "temporal_to": "2023-03-31",
          "resources": [{"last_modified": "2026-12-22T10:00:00", "datastore_active": True}]}
     out = freshness(p, TODAY)
-    assert "data_to_is" not in out and out["status"] == "current" and out["data_to"] == "2023-03-31" and "2026-12-22" in out["note"]
+    assert out["status"] == "current" and out["data_to"] == "2026-12-22" and out["data_to_is"] == "last update"
+    assert "2023-03-31" in out["note"]
+    # A year's data uploaded the next year is only a late release: the stated end stands.
+    p |= {"frequency": "annually", "temporal_to": "2024-12-31"}
+    p["resources"][0]["last_modified"] = "2026-01-30T10:00:00"
+    out = freshness(p, TODAY)
+    assert out["data_to"] == "2024-12-31" and "data_to_is" not in out and "2026-01-30" in out["note"]
     # last_modified of a link says when the link was changed, not the data behind it.
     p = {"frequency": "daily", "resources": [{"last_modified": "2015-01-01T10:00:00", "url_type": None}]}
     assert freshness(p, TODAY)["status"] == "unknown"
@@ -149,6 +155,27 @@ async def test_small_pages_do_not_cut_totals(engine, fake, monkeypatch):
     monkeypatch.setattr(engine_module, "TOTAL_REQUESTS", 1)
     with pytest.raises(QueryError, match="more than the 2 that can be totalled, as this portal sends only 2 at a time"):
         await engine.aggregate("pat-2026")
+
+
+async def test_a_stated_period_left_behind_is_not_given_as_the_period(engine, monkeypatch):
+    taxi = PACKAGES["taxi"]
+    monkeypatch.setitem(taxi, "time_period_coverage_start", "2026-04-01 00:00:00")
+    monkeypatch.setitem(taxi, "time_period_coverage_end", "2026-04-30 00:00:00")
+    monkeypatch.setitem(taxi, "resources", [{"id": "taxi-1", "package_id": "taxi", "name": "Trips", "format": "CSV",
+                                             "datastore_active": True, "last_modified": "2026-12-08T14:25:58"}])
+    monkeypatch.setitem(TABLES, "taxi-1", {"fields": ["Make", "Day"], "rows": [
+        ["A", "2026-11-30"], ["B", "2026-03-30"], ["A", "2026-05-02"], ["B", ""]]})
+    real = ["2026-03-30", "2026-11-30"]
+    for source in ((await engine.describe_resource("taxi-1"))["source"],
+                   (await engine.aggregate("taxi-1", ["month(Day)"]))["source"]):
+        assert source["period"] == real and "Day" in source["period_from"] and "period_unknown" not in source
+    # No dates at hand: say that it isn't known, and why.
+    source = (await engine.aggregate("taxi-1", ["Make"]))["source"]
+    assert "period" not in source and "2026-04-30" in source["period_unknown"] and "2026-12-08" in source["period_unknown"]
+    # A file that hasn't been replaced since keeps the stated period.
+    monkeypatch.setitem(taxi["resources"][0], "last_modified", "2026-05-20T00:00:00")
+    engine.client._cache = Cache(1, 0)
+    assert (await engine.aggregate("taxi-1", ["Make"]))["source"]["period"] == ["2026-04-01", "2026-04-30"]
 
 
 async def test_blanks_come_last_when_descending(engine, fake, monkeypatch):

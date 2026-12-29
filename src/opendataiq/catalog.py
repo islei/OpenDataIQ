@@ -9,7 +9,7 @@ from .client import CkanClient, PortalError
 from .mapfiles import STEPS, access
 from .metadata import period, with_periods
 from .portals import Portal
-from .quality import freshness, is_historical, latest_resource_ids
+from .quality import file_replaced, freshness, is_historical, latest_resource_ids, outgrown
 from .text import clean_text, resource_format, resource_name
 
 MAX_RESOURCES = 100
@@ -272,8 +272,16 @@ class Catalog:
             "url": self.portal.dataset_url(p["name"]) if p.get("name") else r.get("url"),
         }
         dates = (r.get("period_start"), r.get("period_end"))
-        if any(dates := dates if any(dates) else period(p)):
+        if any(dates):
             src["period"] = [_date(dates[0]), _date(dates[1])]
+        elif any(dates := period(p)):
+            # The dataset's own period is typed by hand and often left behind when its files are replaced.
+            end = date.fromisoformat(dates[1]) if dates[1] else None
+            if outgrown(p, end, replaced := file_replaced(r)):
+                src["period_unknown"] = (f"The portal says the data ends {dates[1]}, but the file was replaced on "
+                                         f"{replaced.isoformat()}, so that looks out of date. Don't give it as the period.")
+            else:
+                src["period"] = [_date(dates[0]), _date(dates[1])]
         if p:
             fresh = freshness(p, self.today)
             if fresh["status"] in DEMOTED:
