@@ -43,32 +43,65 @@ The first start may take a minute while it downloads Python libraries.
 
 ### Other ways to install
 
-You need [uv](https://docs.astral.sh/uv/), which fetches Python 3.12+ if you don't have it. In the examples, replace
-`/path/to` with where this folder is.
+You can install OpenDataIQ with **uv** or **pip**. Either way, download or clone this repository first.
+
+In the examples, replace `/path/to/OpenDataIQ` with where this folder is. On Windows, write the path with forward slashes, such as `C:/Projects/OpenDataIQ`.
+
+#### Option 1: uv (recommended)
+
+[uv](https://docs.astral.sh/uv/getting-started/installation/) fetches Python 3.12+ and the libraries for you. To install uv:
+
+```sh
+# Windows
+winget install --id=astral-sh.uv -e
+
+# macOS
+brew install uv
+
+# Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then open a new terminal and check that `uv --version` works. If your MCP app was already open, restart it so it can find uv.
 
 **Claude Code**
 
 ```sh
-claude mcp add open-data -- uv run --directory /path/to/OpenDataIQ opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
-```
-
-**Claude Desktop, without the extension**: add to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "open-data": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/OpenDataIQ", "opendataiq",
-               "https://data.gov.au/data", "https://discover.data.vic.gov.au",
-               "https://open.canada.ca/data"]
-    }
-  }
-}
+claude mcp add open-data -s user -- uv run --directory /path/to/OpenDataIQ opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 ```
 
 **Other MCP apps**: add a local (stdio) server with the command `uv` and the arguments
 `run --directory /path/to/OpenDataIQ opendataiq`, followed by the portal addresses.
+
+#### Option 2: pip
+
+You need Python 3.12+. From this folder, run:
+
+```sh
+# Windows
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install .
+
+# macOS and Linux
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+```
+
+**Claude Code**
+
+```sh
+# Windows
+claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/Scripts/opendataiq.exe https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+
+# macOS and Linux
+claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/bin/opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+```
+
+**Other MCP apps**: add a local (stdio) server with the program's path from the example above as the command, and the portal addresses as the arguments.
+
+#### After installing
+
+In Claude Code, `-s user` makes the server available in every folder. Run `claude mcp list` to check that it connects, then start a new chat.
 
 A portal's address can be its home page, the address of any dataset, or its API. If the site is under a path, include it: `https://open.canada.ca/data`.
 
