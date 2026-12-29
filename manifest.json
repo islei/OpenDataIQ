@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "opendataiq",
   "display_name": "OpenDataIQ",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Ask questions about public open data in plain English. Analyse data, get a single record explained, or ask what a column means. Create charts to see trends and compare.",
   "long_description": "Open Data Explorer for CKAN.\n\nConnects to the CKAN data portals you choose, as used by many cities, states and countries. It searches the datasets, reads and analyses the data, and draws charts and maps. Say \"open OpenDataIQ\" to browse the data and manage your portals. You can search one portal or all of them, and add or remove portals in the explorer. It tells you how current each dataset is where the portal records it, and cites where figures come from.\n\nTry asking, depending on your portals:\n\n• \"What data do you have on public transport?\"\n• \"How have school class sizes changed since 2019?\"\n• \"Compare library visits by branch in a bar chart.\"\n• \"What does each column in this table mean?\"\n• \"Explain this record.\"\n\nThe first start may take a minute while it downloads Python libraries.\n\nData is published under each dataset's licence.",
   "author": {

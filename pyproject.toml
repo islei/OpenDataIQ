@@ -1,6 +1,6 @@
 [project]
 name = "opendataiq"
-version = "0.2.2"
+version = "0.2.3"
 description = "MCP server for any CKAN open data portal: search, freshness-aware dataset selection, datastore queries, charts and maps"
 readme = "README.md"
 authors = [
@@ -9,12 +9,25 @@ authors = [
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["mcp", "model-context-protocol", "ckan", "open-data", "claude", "data-analysis"]
+classifiers = [
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
 dependencies = [
     "httpx>=0.29.0",
     "mcp[cli]>=2.4.1",
     "openpyxl>=3.1.5",
     "xlrd>=2.0.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/islei/OpenDataIQ"
+Documentation = "https://islei.github.io/OpenDataIQ/"
+Issues = "https://github.com/islei/OpenDataIQ/issues"
 
 [project.scripts]
 opendataiq = "opendataiq.server:main"

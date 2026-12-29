@@ -7,15 +7,31 @@
     "url": "https://github.com/islei/OpenDataIQ",
     "source": "github"
   },
-  "version": "0.2.2",
+  "version": "0.2.3",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/islei/OpenDataIQ/releases/download/v0.2.2/OpenDataIQ.mcpb",
-      "fileSha256": "010ff85c8ed19edcfc11ab5fcb0b2966347272dedacc6fa2f070722fa4d1c4c5",
+      "identifier": "https://github.com/islei/OpenDataIQ/releases/download/v0.2.3/OpenDataIQ.mcpb",
+      "fileSha256": "9eb394c50eb354a85b1b1a5d9dd9dc042ab2f548aecdfa303aaebe41e456c39b",
       "transport": {
         "type": "stdio"
       }
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "opendataiq",
+      "version": "0.2.3",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CKAN_URL",
+          "description": "CKAN portal addresses, separated by commas. Can be left empty and added later.",
+          "isRequired": false
+        }
+      ]
     }
   ]
 }

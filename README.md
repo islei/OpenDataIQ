@@ -1,12 +1,14 @@
 # OpenDataIQ
 
+<!-- mcp-name: io.github.islei/opendataiq-ckan-open-data -->
+
 **Open Data Explorer for CKAN**
 
 An MCP server that lets AI assistants find, read and cite open data from any [CKAN](https://ckan.org) portal. CKAN is the software behind many city, state and national data portals. Use it with one portal or as many as you like. It works with Claude, VS Code with GitHub Copilot, Goose, and other apps that can run local MCP servers.
 
 Connects to the CKAN data portals you choose, searches the datasets, reads and analyses the data tables.
 
-<img src="docs/images/demo.gif" alt="Typing &quot;Open OpenDataIQ&quot; in Claude opens the explorer in the chat. Then searching Canada's open data portal for electric vehicles, opening a dataset and asking two questions about it: a bar chart shows which car models had the most incentive requests, and a line chart shows requests peaking in April 2026, halving in May and climbing again from August, each followed by the main findings and the source. Next, selecting a row in one of the files and clicking Ask about this row gives an explanation of that row, and doing the same for a column in the Table structure tab explains what its codes mean. Last, the expand button opens the explorer in its own pane beside the chat" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/demo.gif" alt="Typing &quot;Open OpenDataIQ&quot; in Claude opens the explorer in the chat. Then searching Canada's open data portal for electric vehicles, opening a dataset and asking two questions about it: a bar chart shows which car models had the most incentive requests, and a line chart shows requests peaking in April 2026, halving in May and climbing again from August, each followed by the main findings and the source. Next, selecting a row in one of the files and clicking Ask about this row gives an explanation of that row, and doing the same for a column in the Table structure tab explains what its codes mean. Last, the expand button opens the explorer in its own pane beside the chat" width="700">
 
 Search for a dataset, ask questions about it, ask about a single row, and open the explorer beside the chat.
 
@@ -35,7 +37,7 @@ For Windows and Mac:
 3. Select the file you downloaded, then click **Install**.
 4. Enter one or more portal addresses, separated by commas, such as `https://data.gov.au/data, https://discover.data.vic.gov.au, https://open.canada.ca/data`. You can also leave this empty and enter it later.
 
-   <img src="docs/images/settings.png" alt="The OpenDataIQ page in Claude's settings, with boxes for portal addresses and portal name" width="700">
+   <img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/settings.png" alt="The OpenDataIQ page in Claude's settings, with boxes for portal addresses and portal name" width="700">
 
 5. Start a new chat and ask a question, or type "open OpenDataIQ" to browse the data. See [Usage](#usage).
 
@@ -115,15 +117,15 @@ Type "open OpenDataIQ" to open the explorer, a window in the chat for looking th
 It appears in apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude Desktop,
 VS Code with GitHub Copilot, and Goose. Other apps give you the same information as text.
 
-<img src="docs/images/open-opendataiq.png" alt="Typing &quot;open OpenDataIQ&quot; in Claude opens the explorer, here showing the publishers on Canada's open data portal with their dataset counts" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/open-opendataiq.png" alt="Typing &quot;open OpenDataIQ&quot; in Claude opens the explorer, here showing the publishers on Canada's open data portal with their dataset counts" width="700">
 
 Choose a publisher or topic to see its datasets, or search for one:
 
-<img src="docs/images/datasets-list.png" alt="A list of Health Canada's datasets in the explorer, each with a short description and how current it is" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/datasets-list.png" alt="A list of Health Canada's datasets in the explorer, each with a short description and how current it is" width="700">
 
 Choose a dataset to see its files and ask about it:
 
-<img src="docs/images/dataset.png" alt="A dataset's page in the explorer, with a box to ask about it, suggested questions and a list of its files" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/dataset.png" alt="A dataset's page in the explorer, with a box to ask about it, suggested questions and a list of its files" width="700">
 
 Open a file to see its rows. Select one in the **Data** tab and click **Ask about this row** to have it explained. To ask
 about a column, select it in the **Table structure** tab.
@@ -132,27 +134,27 @@ about a column, select it in the **Table structure** tab.
 
 Ask in the chat, or open a dataset in the explorer and ask about it there. For example, ask for a trend:
 
-<img src="docs/images/ask-question.png" alt="A class size dataset in the explorer, with the question Show me the trend since 2015 typed in the box" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/ask-question.png" alt="A class size dataset in the explorer, with the question Show me the trend since 2015 typed in the box" width="700">
 
 You get a chart, the main findings and a link to the source:
 
-<img src="docs/images/trend-answer.png" alt="A line chart of average class sizes in British Columbia's public schools since 2015/16, followed by a table, the main findings and the source" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/trend-answer.png" alt="A line chart of average class sizes in British Columbia's public schools since 2015/16, followed by a table, the main findings and the source" width="700">
 
 Another example of data analysis:
 
-<img src="docs/images/compare-question.png" alt="A wildfire dataset in the explorer, with a question typed in the box asking which jurisdiction has the most wildfires" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/compare-question.png" alt="A wildfire dataset in the explorer, with a question typed in the box asking which jurisdiction has the most wildfires" width="700">
 
 You get a bar chart, a ranking and a link to the source:
 
-<img src="docs/images/compare-answer.png" alt="A bar chart of the ten Canadian jurisdictions with the most wildfires from 1990 to 2019, led by British Columbia, followed by a ranking table, notes and the source" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/compare-answer.png" alt="A bar chart of the ten Canadian jurisdictions with the most wildfires from 1990 to 2019, led by British Columbia, followed by a ranking table, notes and the source" width="700">
 
 Or open a file, select a row and click **Ask about this row**:
 
-<img src="docs/images/row-question.png" alt="The rows of a wildfire file in the explorer, with one row selected and the Ask about this row button below" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/row-question.png" alt="The rows of a wildfire file in the explorer, with one row selected and the Ask about this row button below" width="700">
 
 You get the record explained in plain English:
 
-<img src="docs/images/row-answer.png" alt="An explanation of one row: Alberta had 347 wildfires of 0.11 to 1.0 hectares in 1990, compared with other sizes, years and places, with the source" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/row-answer.png" alt="An explanation of one row: Alberta had 347 wildfires of 0.11 to 1.0 hectares in 1990, compared with other sizes, years and places, with the source" width="700">
 
 To understand a column, select it in the **Table structure** tab and click **Ask about this column**.
 
@@ -160,7 +162,7 @@ To understand a column, select it in the **Table structure** tab and click **Ask
 
 Add, rename or remove portals on the explorer's **Portals** page:
 
-<img src="docs/images/portals.png" alt="The explorer's Portals page, listing one portal with Open, Rename and Remove buttons, and a box to add another" width="700">
+<img src="https://raw.githubusercontent.com/islei/OpenDataIQ/main/docs/images/portals.png" alt="The explorer's Portals page, listing one portal with Open, Rename and Remove buttons, and a box to add another" width="700">
 
 - A portal is added by its address, after checking that it works. Changes apply at once.
 - You can also set the portal the explorer opens on.
@@ -259,5 +261,5 @@ Keep the version the same in `manifest.json`, `pyproject.toml` and `__init__.py`
 
 ## Licence
 
-Code: [MIT](LICENSE). Data is published under each dataset's own licence. This project is not affiliated with CKAN or
+Code: [MIT](https://github.com/islei/OpenDataIQ/blob/main/LICENSE). Data is published under each dataset's own licence. This project is not affiliated with CKAN or
 with any portal.
