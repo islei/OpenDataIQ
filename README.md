@@ -45,13 +45,11 @@ The first start may take a minute while it downloads Python libraries.
 
 ### Other ways to install
 
-You can install OpenDataIQ with **uv** or **pip**. Either way, download or clone this repository first.
-
-In the examples, replace `/path/to/OpenDataIQ` with where this folder is. On Windows, write the path with forward slashes, such as `C:/Projects/OpenDataIQ`.
+You can install OpenDataIQ from [PyPI](https://pypi.org/project/opendataiq/) with **uv** or **pip**.
 
 #### Option 1: uv (recommended)
 
-[uv](https://docs.astral.sh/uv/getting-started/installation/) fetches Python 3.12+ and the libraries for you. To install uv:
+[uv](https://docs.astral.sh/uv/getting-started/installation/) fetches Python 3.12+ and OpenDataIQ for you. To install uv:
 
 ```sh
 # Windows
@@ -69,37 +67,36 @@ Then open a new terminal and check that `uv --version` works. If your MCP app wa
 **Claude Code**
 
 ```sh
-claude mcp add open-data -s user -- uv run --directory /path/to/OpenDataIQ opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+claude mcp add open-data -s user -- uvx opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 ```
 
-**Other MCP apps**: add a local (stdio) server with the command `uv` and the arguments
-`run --directory /path/to/OpenDataIQ opendataiq`, followed by the portal addresses.
+**Other MCP apps**: add a local (stdio) server with the command `uvx` and the arguments `opendataiq`, followed by the portal addresses.
 
 #### Option 2: pip
 
-You need Python 3.12+. From this folder, run:
+You need Python 3.12+. This installs OpenDataIQ in its own `opendataiq` folder in your home folder:
 
 ```sh
-# Windows
-py -m venv .venv
-.venv\Scripts\python.exe -m pip install .
+# Windows (PowerShell)
+py -m venv $HOME\opendataiq
+& $HOME\opendataiq\Scripts\python.exe -m pip install opendataiq
 
 # macOS and Linux
-python3 -m venv .venv
-.venv/bin/python -m pip install .
+python3 -m venv ~/opendataiq
+~/opendataiq/bin/python -m pip install opendataiq
 ```
 
 **Claude Code**
 
 ```sh
-# Windows
-claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/Scripts/opendataiq.exe https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+# Windows (PowerShell)
+claude mcp add open-data -s user -- $HOME\opendataiq\Scripts\opendataiq.exe https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 
 # macOS and Linux
-claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/bin/opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+claude mcp add open-data -s user -- ~/opendataiq/bin/opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 ```
 
-**Other MCP apps**: add a local (stdio) server with the program's path from the example above as the command, and the portal addresses as the arguments.
+**Other MCP apps**: add a local (stdio) server with the full path to that program as the command, such as `C:/Users/you/opendataiq/Scripts/opendataiq.exe`, and the portal addresses as the arguments.
 
 #### After installing
 

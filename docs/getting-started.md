@@ -46,17 +46,11 @@ Next: [Using OpenDataIQ](usage.md).
 
 ## Other apps
 
-You can install OpenDataIQ with **uv** or **pip**. Either way, first get the code with [Git](https://git-scm.com):
-
-```sh
-git clone https://github.com/islei/OpenDataIQ.git
-```
-
-In the examples below, replace `/path/to/OpenDataIQ` with the full path to that folder, and use the portals you want. On Windows, write the path with forward slashes, such as `C:/Projects/OpenDataIQ`.
+You can install OpenDataIQ from [PyPI](https://pypi.org/project/opendataiq/) with **uv** or **pip**. In the examples below, use the portals you want.
 
 ### Option 1: uv (recommended)
 
-[uv](https://docs.astral.sh/uv/getting-started/installation/) fetches Python 3.12 or later and the libraries for you. To install uv:
+[uv](https://docs.astral.sh/uv/getting-started/installation/) fetches Python 3.12 or later and OpenDataIQ for you. To install uv:
 
 ```sh
 # Windows
@@ -74,20 +68,19 @@ Then open a new terminal and check that `uv --version` works. If your app was al
 #### Claude Code
 
 ```sh
-claude mcp add open-data -s user -- uv run --directory /path/to/OpenDataIQ opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+claude mcp add open-data -s user -- uvx opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 ```
 
 #### Claude Desktop (manual setup)
 
-On Windows and Mac, the [extension](#claude-desktop) is easier. To set it up manually instead, add this to `claude_desktop_config.json`:
+On Windows and Mac, the [extension](#claude-desktop) is easier. To set it up by hand instead, add this to `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "open-data": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/OpenDataIQ", "opendataiq",
-               "https://data.gov.au/data", "https://discover.data.vic.gov.au",
+      "command": "uvx",
+      "args": ["opendataiq", "https://data.gov.au/data", "https://discover.data.vic.gov.au",
                "https://open.canada.ca/data"]
     }
   }
@@ -98,36 +91,36 @@ On Windows and Mac, the [extension](#claude-desktop) is easier. To set it up man
 
 Add a local (stdio) server with:
 
-- **Command:** `uv`
-- **Arguments:** `run --directory /path/to/OpenDataIQ opendataiq`, followed by the portal addresses
+- **Command:** `uvx`
+- **Arguments:** `opendataiq`, followed by the portal addresses
 
 ### Option 2: pip
 
-You need Python 3.12 or later. From the OpenDataIQ folder, run:
+You need Python 3.12 or later. This installs OpenDataIQ in its own `opendataiq` folder in your home folder:
 
 ```sh
-# Windows
-py -m venv .venv
-.venv\Scripts\python.exe -m pip install .
+# Windows (PowerShell)
+py -m venv $HOME\opendataiq
+& $HOME\opendataiq\Scripts\python.exe -m pip install opendataiq
 
 # macOS and Linux
-python3 -m venv .venv
-.venv/bin/python -m pip install .
+python3 -m venv ~/opendataiq
+~/opendataiq/bin/python -m pip install opendataiq
 ```
 
 #### Claude Code
 
 ```sh
-# Windows
-claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/Scripts/opendataiq.exe https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+# Windows (PowerShell)
+claude mcp add open-data -s user -- $HOME\opendataiq\Scripts\opendataiq.exe https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 
 # macOS and Linux
-claude mcp add open-data -s user -- /path/to/OpenDataIQ/.venv/bin/opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
+claude mcp add open-data -s user -- ~/opendataiq/bin/opendataiq https://data.gov.au/data https://discover.data.vic.gov.au https://open.canada.ca/data
 ```
 
 #### Claude Desktop (manual setup)
 
-On Windows and Mac, the [extension](#claude-desktop) is easier. To set it up by manually instead, add this to `claude_desktop_config.json`.
+On Windows and Mac, the [extension](#claude-desktop) is easier. To set it up by hand instead, add this to `claude_desktop_config.json`, replacing `you` with your user name.
 
 Windows:
 
@@ -135,7 +128,7 @@ Windows:
 {
   "mcpServers": {
     "open-data": {
-      "command": "/path/to/OpenDataIQ/.venv/Scripts/opendataiq.exe",
+      "command": "C:/Users/you/opendataiq/Scripts/opendataiq.exe",
       "args": ["https://data.gov.au/data", "https://discover.data.vic.gov.au",
                "https://open.canada.ca/data"]
     }
@@ -143,13 +136,13 @@ Windows:
 }
 ```
 
-macOS and Linux:
+macOS (on Linux, the path starts with `/home/` instead of `/Users/`):
 
 ```json
 {
   "mcpServers": {
     "open-data": {
-      "command": "/path/to/OpenDataIQ/.venv/bin/opendataiq",
+      "command": "/Users/you/opendataiq/bin/opendataiq",
       "args": ["https://data.gov.au/data", "https://discover.data.vic.gov.au",
                "https://open.canada.ca/data"]
     }
@@ -161,8 +154,9 @@ macOS and Linux:
 
 Add a local (stdio) server with:
 
-- **Command on Windows:** `/path/to/OpenDataIQ/.venv/Scripts/opendataiq.exe`
-- **Command on macOS and Linux:** `/path/to/OpenDataIQ/.venv/bin/opendataiq`
+- **Command on Windows:** `C:/Users/you/opendataiq/Scripts/opendataiq.exe`
+- **Command on macOS:** `/Users/you/opendataiq/bin/opendataiq`
+- **Command on Linux:** `/home/you/opendataiq/bin/opendataiq`
 - **Arguments:** the portal addresses
 
 ### After installing
@@ -175,4 +169,6 @@ In Claude Desktop, quit the app completely and open it again.
 
 **Claude Desktop extension:** download the latest [OpenDataIQ.mcpb](https://github.com/islei/OpenDataIQ/releases/latest/download/OpenDataIQ.mcpb) and install it the same way. Then quit Claude Desktop completely and open it again. On Windows, right-click its icon in the system tray and choose **Quit**. Otherwise you may still see the old explorer.
 
-**From the code:** run `git pull` in the OpenDataIQ folder. If you installed with pip, run the `pip install .` command again too. Then restart your app.
+**uv:** run `uvx opendataiq@latest --help` to fetch the newest version, then restart your app.
+
+**pip:** run the `pip install` command again with `--upgrade` at the end, then restart your app.

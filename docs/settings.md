@@ -23,8 +23,8 @@ Most people only need a portal address. In the Claude Desktop extension, the por
 {
   "mcpServers": {
     "open-data": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/OpenDataIQ", "opendataiq"],
+      "command": "uvx",
+      "args": ["opendataiq"],
       "env": {
         "CKAN_URL": "https://open.canada.ca/data",
         "CKAN_PORTAL_NAME": "Canada",
