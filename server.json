@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.islei/opendataiq-ckan-open-data",
+  "title": "OpenDataIQ",
+  "description": "Explore public open data from CKAN portals: ask questions, get explanations, analysis and charts.",
+  "repository": {
+    "url": "https://github.com/islei/OpenDataIQ",
+    "source": "github"
+  },
+  "version": "0.2.2",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/islei/OpenDataIQ/releases/download/v0.2.2/OpenDataIQ.mcpb",
+      "fileSha256": "010ff85c8ed19edcfc11ab5fcb0b2966347272dedacc6fa2f070722fa4d1c4c5",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

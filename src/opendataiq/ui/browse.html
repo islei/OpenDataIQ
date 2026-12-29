@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OpenDataIQ datasets</title>
+<style>
+/* In-chat dataset explorer for ckan_browse_datasets. No external resources, so the default MCP Apps CSP is enough.
+   Host style variables are used when provided, with these fallbacks. */
+:root{color-scheme:light dark;
+  --ink:var(--color-text-primary,light-dark(#191919,#efefef));
+  --muted:var(--color-text-secondary,light-dark(#5f5f5b,#a9a8a2));
+  --rule:var(--color-border-primary,light-dark(#dddcd5,#403f3b));
+  --surface:var(--color-background-primary,light-dark(#ffffff,#262624));
+  --wash:light-dark(rgb(0 0 0/.05),rgb(255 255 255/.08));
+  --blue:light-dark(#1666c0,#6fb0f7);--fill:light-dark(#1666c0,#2874c7);--bar:light-dark(#cfe2f8,#24435f);
+  --good:light-dark(#007514,#4cc95f);--warn:light-dark(#8a5a00,#e5ab3c);
+  --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:transparent;color:var(--ink);font:15px/1.5 var(--font)}
+#app{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:18px}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1,h2{font-size:19px;line-height:1.25;font-weight:600}
+h2:focus{outline:none}
+h3{font-size:15px;font-weight:600;margin:22px 0 8px}
+.sub,.note{color:var(--muted);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;border:1px solid var(--rule);border-radius:10px;min-height:40px;padding:7px 14px}
+button:hover:not(:disabled){background:var(--wash)}
+button:disabled{cursor:default;opacity:.6}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.go{background:var(--fill);border-color:var(--fill);color:#fff;font-weight:600}
+button.go:hover:not(:disabled){background:var(--fill);filter:brightness(1.1)}
+form{display:flex;gap:8px}
+input,select{height:42px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);padding:0 12px}
+input{flex:1;width:100%;font-size:16px}
+.top{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top h1{flex:1 1 200px}
+.top .pickers{display:flex;gap:8px;align-items:center}
+.top select{max-width:240px}
+.portals{margin:10px 0 0;padding:0;list-style:none}
+.portals li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--rule);padding:10px 0}
+.portals .who{flex:1 1 220px}
+.portals .who b{display:block;font-weight:600;overflow-wrap:anywhere}
+.portals .acts{display:flex;gap:8px;flex-wrap:wrap}
+.found{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+#find{margin-top:14px}
+#view[aria-busy=true]{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.topics button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:0;border-radius:6px;padding:7px 6px;text-align:left}
+.topics span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.topics i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--bar);min-width:3px}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select{max-width:210px}
+button.back{border:0;padding:7px 8px 7px 0;color:var(--blue)}
+button.back:hover:not(:disabled){background:none;text-decoration:underline}
+.list{margin:10px 0 0;padding:0;list-style:none}
+.list li{border-top:1px solid var(--rule)}
+.list button{display:block;width:100%;border:0;border-radius:6px;padding:12px 6px;text-align:left}
+.list b{display:block;font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.list .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--muted);margin-top:3px}
+.good{color:var(--good)}.warn{color:var(--warn)}
+.desc{margin-top:12px;max-width:72ch}
+.desc:focus{outline:none}
+.desc p{white-space:pre-line}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:6px}
+.links a{text-decoration:none}.links a:hover{text-decoration:underline}
+.note:empty{display:none}
+.desc p+p{margin-top:8px}
+button.link{border:0;padding:4px 0;min-height:0;color:var(--blue)}
+button.link:hover:not(:disabled){background:none;text-decoration:underline}
+.ask{margin-top:18px;padding:16px;border-radius:12px;background:var(--wash)}
+.ask input{background:var(--surface)}
+.ask .chips{margin-top:10px}
+.only{display:inline-flex;gap:8px;align-items:center;cursor:pointer;color:var(--ink);overflow-wrap:anywhere}
+.only input{flex:none;width:16px;height:16px;margin:0;padding:0;accent-color:var(--fill)}
+.ask .chips button{background:var(--surface);font-size:14px;padding:6px 12px;text-align:left}
+.ask .note:not(:empty){margin-top:10px}
+.ask .note.maps:not(:empty){margin:0 0 12px}
+.files{margin:0;padding:0;list-style:none}
+.files li{border-top:1px solid var(--rule)}
+.files .row{display:flex;align-items:center;gap:4px}
+.files .f{flex:1;display:flex;gap:10px;align-items:center;min-height:0;padding:8px 6px;border:0;border-radius:6px;text-align:left}
+.files .f b{font-weight:400;overflow-wrap:anywhere}
+.files .f span{margin-left:auto;text-align:right;color:var(--muted);font-size:14px}
+.files .f::before{content:"";flex:none;width:5px;height:5px;margin:0 3px;border:solid transparent;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.files [aria-expanded]::before{border-color:var(--muted)}
+.files [aria-expanded=true]::before{transform:rotate(45deg)}
+.files [aria-expanded=true] b{font-weight:600}
+.files .all{color:var(--blue);width:100%}
+.get{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:6px}
+.get:hover{background:var(--wash)}
+.get svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel{padding:0 6px 12px}
+.tabs{display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid var(--rule);margin-bottom:10px}
+.tabs button{flex:none;white-space:nowrap;border:0;border-radius:0;min-height:36px;padding:5px 0;border-bottom:2px solid transparent;color:var(--muted)}
+.tabs button:hover:not(:disabled){background:none;color:var(--ink)}
+.tabs [aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
+/* Preview rows can be chosen, to ask about one. */
+.can tbody tr{cursor:pointer}
+.can tbody tr:is(:hover,.on)>*{background:linear-gradient(var(--wash),var(--wash)),var(--surface)}
+.can tbody tr:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.rowask{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px}
+.rowask p{margin:0;flex:1;min-width:160px}
+/* Browsing a whole table: filters, sortable headings, pages. */
+.cut{flex-wrap:wrap;margin-bottom:8px}
+.cut select,.cut input{height:36px;font-size:14px;max-width:210px}
+.cut input{flex:1 1 130px;width:auto}
+.cut button{min-height:36px;padding:4px 14px}
+.on-now{margin-bottom:8px}
+.on-now:empty{display:none}
+.on-now button{min-height:32px;padding:3px 10px;font-size:14px;overflow-wrap:anywhere}
+th button{border:0;border-radius:4px;padding:0;min-height:0;font-weight:600;white-space:nowrap}
+th button:hover:not(:disabled){background:none;text-decoration:underline}
+th button:disabled{opacity:1}
+.whole[aria-busy=true]{opacity:.55}
+.whole .pages{border-top:0;padding-top:10px}
+/* Tables scroll inside their own box, so a 50-column table doesn't stretch the chat. */
+.sheet{overflow:auto;max-height:460px;margin-top:8px;border:1px solid var(--rule);border-radius:10px}
+.sheet:focus-visible{outline-offset:-2px}
+table{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+th,td{padding:7px 12px;text-align:left;vertical-align:top}
+td{border-top:1px solid var(--rule)}
+th{position:sticky;top:0;background:linear-gradient(var(--wash),var(--wash)),var(--surface);font-weight:600;white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.none{color:var(--muted)}
+.count{margin-top:8px}
+.pick{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:10px;font-size:14px}
+.pick select{height:36px;max-width:100%;font-size:14px}
+.names{margin:8px 0 0;padding-left:20px;font-size:14px;overflow-wrap:anywhere}
+.rows td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.tabs button:focus-visible{outline-offset:-2px}
+.excel .at{position:sticky;left:0;z-index:1;text-align:right;color:var(--muted);font-weight:400;border-right:1px solid var(--rule)}
+.excel tbody .at{border-top:1px solid var(--rule)}
+.excel thead .at{z-index:2}
+.excel thead th{color:var(--muted);font-weight:400}
+.struct td:first-child{font:13px/1.6 var(--font-mono,ui-monospace,Consolas,monospace);overflow-wrap:anywhere;min-width:210px}
+.struct td:last-child{min-width:220px;overflow-wrap:anywhere;white-space:pre-line}
+.foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--rule);font-size:14px;color:var(--muted)}
+a{color:var(--blue)}
+.pages{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding-top:14px;border-top:1px solid var(--rule)}
+.pages button{min-width:36px;min-height:36px;padding:4px 7px;border-color:transparent;font-variant-numeric:tabular-nums}
+.pages [aria-current]{border-color:var(--rule);background:var(--wash);font-weight:600}
+.pages span{color:var(--muted);min-width:16px;text-align:center}
+.oops{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+@media(max-width:520px){.pages{gap:1px}.pages button{min-width:33px;padding:4px}#app{padding:14px}.topics{grid-template-columns:minmax(0,1fr)}.filters,.filters select{width:100%;max-width:none}.ask form{flex-direction:column}.ask input{flex:none}button:not(.link){min-height:44px}input,select{height:44px;font-size:16px}.get{width:44px;height:44px}.files .f{flex-wrap:wrap;gap:0 10px;padding:6px}.files .f b{flex:1}.files .f span{flex:0 0 100%;margin-left:21px;padding-right:21px;text-align:left;font-size:13px}
+.struct thead{display:none}.struct tr{display:block;padding:9px 12px}.struct tr+tr{border-top:1px solid var(--rule)}.struct td{display:block;border:0;padding:0}.struct td:first-child{display:inline;min-width:0;font-weight:600;margin-right:8px}.struct td:nth-child(2){display:inline;color:var(--muted)}.struct td:last-child{min-width:0}}
+.portals .note{align-self:center}
+.portals form{flex:1 1 100%;flex-wrap:wrap}.portals form input{flex:1 1 220px;width:auto}.portals form .note{flex:1 1 100%}
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="top">
+    <h1 id="portal">Open data</h1>
+    <div class="pickers"><select id="pick" aria-label="Portal to look in" hidden></select><button id="manage" type="button" hidden>Portals</button></div>
+  </div>
+  <form id="find" role="search">
+    <input id="q" type="search" placeholder="Search datasets, e.g. bus, hospital, rainfall" aria-label="Search datasets" autocomplete="off">
+    <button class="go">Search</button>
+  </form>
+  <div id="status" aria-live="polite"></div>
+  <div id="view"><p class="note" style="margin-top:14px">Loading the catalogue…</p></div>
+</main>
+<script>
+{
+// ---------------------------------------------------------------- MCP Apps messaging (JSON-RPC 2.0 over postMessage)
+let nextId = 1;
+const pending = new Map();
+const post = msg => window.parent.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+const request = (method, params) => new Promise((resolve, reject) => {
+  const id = nextId++; pending.set(id, { resolve, reject }); post({ id, method, params });
+});
+const notify = (method, params) => post({ method, params });
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent) return;
+  const m = e.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+  if (m.id !== undefined && !m.method) {
+    const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+    m.error ? p.reject(m.error) : p.resolve(m.result);
+    return;
+  }
+  if (m.method === 'ui/notifications/tool-result') opened(m.params || {});
+  else if (m.method === 'ui/notifications/tool-cancelled') view.replaceChildren(el('p', 'note', 'The explorer was cancelled.'));
+  else if (m.method === 'ui/notifications/host-context-changed') applyContext(m.params || {});
+  else if ((m.method === 'ui/resource-teardown' || m.method === 'ping') && m.id !== undefined) post({ id: m.id, result: {} });
+});
+
+function applyContext(ctx) {
+  const root = document.documentElement;
+  if (ctx.theme) root.dataset.theme = ctx.theme;
+  for (const [k, v] of Object.entries(ctx.styles?.variables || {}))
+    if (k.startsWith('--') && typeof v === 'string') root.style.setProperty(k, v);
+}
+
+let lastH = 0;
+new ResizeObserver(() => {
+  // The content's own height: documentElement.scrollHeight never drops below the iframe's height.
+  const box = document.body.getBoundingClientRect(), h = Math.ceil(box.height);
+  if (h && h !== lastH) { lastH = h; notify('ui/notifications/size-changed', { width: Math.ceil(box.width), height: h }); }
+}).observe(document.body);
+
+// ---------------------------------------------------------------- helpers
+// Text from datasets is only ever set through textContent, never parsed as HTML.
+const view = document.getElementById('view'), status = document.getElementById('status'), search = document.getElementById('q');
+let canCall = false, canAsk = false, canTell = false;
+function el(tag, cls, ...kids) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  n.append(...kids.filter(k => k !== null && k !== undefined && k !== ''));
+  return n;
+}
+function button(cls, onclick, ...kids) {
+  const b = el('button', cls, ...kids);
+  b.type = 'button'; b.addEventListener('click', onclick);
+  return b;
+}
+const num = n => Number(n).toLocaleString(undefined);
+const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const month = d => /^\d{4}-\d\d/.test(d || '') ? `${MONTHS[d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
+const STATUS = { current: ['Up to date', 'good'], overdue: ['Next release is late', 'warn'], stale: ['No longer updated', 'warn'],
+  old: ['Old data', 'warn'], static: ['One-off release', ''], unknown: ['Update status unknown', ''] };
+// Only the exception is marked: most tables can be filtered and totalled.
+function limited() {
+  const n = el('span', '', 'Limited analysis');
+  n.title = 'These files can’t be filtered or totalled here. Their first rows may be readable.';
+  return n;
+}
+function facts(fresh, queryable) {
+  const [text, cls] = STATUS[fresh?.status] || STATUS.unknown, to = month(fresh?.data_to);
+  return el('span', 'meta', el('span', cls, text), to ? el('span', '', `${fresh.data_to_is ? 'Updated' : 'Data to'} ${to}`) : null,
+    queryable ? null : limited());
+}
+const oneLine = (s, max) => String(s).replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, max);
+
+function read(res) {
+  if (res?.isError) throw new Error('tool error');
+  if (res?.structuredContent) return res.structuredContent;
+  return JSON.parse((res?.content || []).map(c => c.text || '').join(' '));  // hosts that pass only the text on
+}
+const call = async (name, args) => read(await request('tools/call', { name, arguments: name === 'ckan_manage_portals' ? args : { portal: spot || undefined, ...args } }));
+const say = text => request('ui/message', { role: 'user', content: [{ type: 'text', text }] })
+  .then(r => { if (r?.isError) throw new Error('refused'); });
+
+// ---------------------------------------------------------------- moving between pages
+// Only the newest request may change the page, so a slow answer can't replace what the user opened since.
+let turn = 0, home = null, results = null, portal = 'the portal';
+// spot: the portal on show, or 'all'. It goes with every request, so an answer never comes from another one.
+let spot = '', yours = [];
+const picker = document.getElementById('pick'), manage = document.getElementById('manage');
+function know(d) {  // what an answer says about portals
+  if (d.my_portals) yours = d.my_portals;
+  if (d.portal_id) { spot = d.portal_id; portal = d.portal; }
+  document.getElementById('portal').textContent = !yours.length ? 'Open data' : spot === 'all' ? 'Open data: all portals' : `${portal}: open data`;
+  picker.replaceChildren(...yours.map(p => { const o = el('option', '', p.name); o.value = p.id; return o; }));
+  if (yours.length > 1) { const o = el('option', '', 'All portals'); o.value = 'all'; picker.append(o); }
+  picker.value = spot; picker.hidden = yours.length < 2; manage.hidden = !canCall;
+}
+const nameOf = id => id === 'all' ? 'all portals' : yours.find(p => p.id === id)?.name || id;
+
+async function load(work, show, instead) {
+  const mine = ++turn;
+  status.replaceChildren();
+  if (!canCall) {  // the host doesn't let apps fetch data: ask for it in the chat
+    const told = t => status.replaceChildren(el('p', 'note oops', t));
+    if (!canAsk) { told('This app can’t load more here. Ask for it in the chat.'); return; }
+    say(instead).then(() => told('Sent. Continue in the conversation.'), () => told('The request wasn’t accepted. Ask for it in the chat.'));
+    return;
+  }
+  view.setAttribute('aria-busy', 'true');
+  try {
+    const out = await work();
+    if (mine === turn) show(out);
+  } catch {
+    if (mine === turn) status.replaceChildren(el('div', 'oops', el('span', 'note', 'That didn’t load.'),
+      button('', () => load(work, show, instead), 'Try again')));
+  } finally {
+    if (mine === turn) view.removeAttribute('aria-busy');
+  }
+}
+function page(...nodes) {
+  status.replaceChildren();
+  view.replaceChildren(...nodes.filter(Boolean));
+  view.querySelector('h2')?.focus({ preventScroll: true });
+}
+function title(text) { const h = el('h2', '', text); h.tabIndex = -1; return h; }
+
+function opened(res) {
+  let d;
+  try { d = read(res); } catch { d = null; }
+  if (d) know(d);
+  if (d?.view === 'portals') portalsPage();
+  else if (d?.view === 'topics') { home = d; topics(); }
+  else if (d?.view === 'results') list({ query: d.query || '', group: d.group || 'all', portal: d.portal_id }, d, '');
+  else view.replaceChildren(el('p', 'note oops', 'The catalogue could not be loaded. Try a search.'));
+}
+
+// ---------------------------------------------------------------- topics
+function goHome() {
+  search.value = '';
+  if (home && home.portal_id === spot) { turn++; view.removeAttribute('aria-busy'); topics(); return; }
+  goTo(spot);
+}
+// Another portal's start page.
+const goTo = id => load(() => call('ckan_browse_datasets', { group: 'all', ...(id ? { portal: id } : {}) }), d => {
+  know(d);
+  if (d.view === 'portals') { portalsPage(); return; }
+  home = d; results = null; topics();
+}, `Show me the OpenDataIQ topics of ${oneLine(nameOf(id), 100)}.`);
+picker.addEventListener('change', () => {
+  const to = picker.value, query = search.value.trim();
+  picker.value = spot;  // until the other portal has answered
+  query ? find({ query, group: 'all', portal: to }, '') : goTo(to);
+});
+manage.addEventListener('click', () => { turn++; view.removeAttribute('aria-busy'); portalsPage(); });
+function topics() {
+  know(home);
+  const most = Math.max(1, ...home.topics.map(t => t.count));
+  const what = { organization: 'All publishers', tag: 'Common tags', portal: 'Your portals' }[home.topics_are] || 'All topics';
+  const into = t => home.topics_are === 'organization' ? { organization: t.id, group: 'all' } : home.topics_are === 'tag' ? { query: t.id, group: 'all' } : { group: t.id };
+  page(home.popular.length ? el('h3', '', 'Common tags') : null,
+    home.popular.length ? el('div', 'chips', ...home.popular.map(p => button('', () => find({ query: p.query, group: 'all' }, p.title), p.title))) : null,
+    el('h3', '', `${what} (${plural(home.total, 'dataset')})`),
+    el('div', 'topics', ...home.topics.map(t => {
+      const bar = el('i'); bar.style.width = `${t.count / most * 100}%`;
+      return button('', () => home.topics_are === 'portal' ? goTo(t.id) : find(into(t), t.title), t.title, el('span', '', num(t.count)), bar);
+    })));
+}
+
+// ---------------------------------------------------------------- results
+function find(given, name) {
+  const args = { portal: spot, ...given };
+  if (!args.portal) delete args.portal;
+  load(() => call('ckan_browse_datasets', args), d => list(args, d, name),
+    `Show me the ${oneLine(name || args.query, 100)} datasets of ${oneLine(nameOf(args.portal || spot), 100)} in OpenDataIQ.`);
+}
+
+function list(args, d, name) {
+  know(d);
+  const all = d.portal_id === 'all';
+  results = { args, d, name };
+  const pick = (key, any, options, focus) => {
+    const s = el('select'), none = el('option', '', any);
+    s.setAttribute('aria-label', any); none.value = '';
+    s.append(none, ...options.map(o => { const n = el('option', '', `${o.title} (${num(o.count)})`); n.value = o.id; return n; }));
+    s.value = args[key] || '';
+    s.addEventListener('change', () => { const next = { ...args, [key]: s.value }; delete next.offset; if (!s.value) delete next[key]; find(next, name); });
+    return s;
+  };
+  const items = el('ul', 'list', ...d.datasets.map(x => el('li', '', button('', () => open(x),
+    el('b', '', x.title || x.name), el('span', 'meta', all ? el('span', '', x.portal) : null, el('span', '', x.publisher || '')),
+    x.summary ? el('span', 's', x.summary) : null, facts(x.freshness, x.queryable_resources)))));
+  const narrowed = args.organization || args.format;
+  page(el('div', 'head',
+      el('div', '', button('back', goHome, '‹ Start page'), title(name || (d.query ? `“${d.query}”` : d.group_title || 'Datasets')),
+        el('p', 'sub', all ? `${plural(d.total, 'dataset')} on ${plural(d.portals.length, 'portal')}` : d.total > PER_PAGE && d.datasets.length ? `${num(d.offset + 1)}–${num(d.offset + d.datasets.length)} of ${plural(d.total, 'dataset')}` : plural(d.total, 'dataset'))),
+      d.datasets.length || narrowed ? el('div', 'filters', all ? null : pick('organization', 'Any publisher', d.publishers || []),
+        pick('format', 'Any format', d.formats || [])) : null),
+    d.not_searched?.length ? el('p', 'note warn', `No answer from ${d.not_searched.map(p => p.name).join(', ')}, so nothing from there is shown.`) : null,
+    items,
+    d.datasets.length ? null : el('p', 'note', 'Nothing matches. Try fewer or broader words.'),
+    pager(args, d, name));
+}
+
+const PER_PAGE = 10;  // as many as ckan_browse_datasets returns at a time
+function pager(args, d, name) {
+  const size = d.page_size || PER_PAGE;  // with all portals: this many from each
+  const pages = d.pages ?? Math.ceil(d.total / size), at = Math.floor((d.offset || 0) / size) + 1;
+  if (pages < 2) return null;
+  return pageNav(pages, at, n => load(() => call('ckan_browse_datasets', { ...args, offset: (n - 1) * size }), more => {
+    list({ ...args, offset: (n - 1) * size }, more, name);
+    view.querySelector('h2').scrollIntoView({ block: 'nearest' });  // the page buttons are at the bottom of a long list
+  }, `Show me page ${n} of the ${oneLine(name || args.query || d.group_title, 100)} datasets in OpenDataIQ.`), 'Pages of results');
+}
+function pageNav(pages, at, go, label) {
+  const step = (says, text, n) => { const b = button('', () => go(n), text); b.setAttribute('aria-label', says); b.disabled = n < 1 || n > pages; return b; };
+  // First, last, and the pages around this one; a gap of a single page is filled in.
+  const near = [...new Set([1, at - 1, at, at + 1, pages, ...(at < 5 ? [2, 3, 4, 5] : []), ...(at > pages - 4 ? [pages - 4, pages - 3, pages - 2, pages - 1] : [])])]
+    .filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const numbers = near.flatMap((n, i) => {
+    const b = step(`Page ${n}`, num(n), n);
+    if (n === at) b.setAttribute('aria-current', 'page');
+    return i && n - near[i - 1] > 1 ? [el('span', '', '…'), b] : [b];
+  });
+  const nav = el('nav', 'pages', step('Previous page', '‹', at - 1), ...numbers, step('Next page', '›', at + 1));
+  nav.setAttribute('aria-label', label);
+  return nav;
+}
+
+// ---------------------------------------------------------------- one dataset
+const open = x => load(() => call('ckan_get_dataset', { name: x.name, portal: x.portal_id || results?.d.portal_id || spot || undefined }), dataset, `Tell me about the dataset “${oneLine(x.title, 200)}” (${x.name}) on ${oneLine(x.portal || portal, 100)}.`);
+
+function mainTable(d) {
+  // The newest file of a series, otherwise the one named most like the dataset.
+  const usable = d.resources.filter(r => r.queryable), latest = usable.filter(r => r.latest);
+  const words = s => new Set((s || '').toLowerCase().match(/[a-z]{4,}/g) || []), want = words(d.title);
+  const score = r => [...words(r.name_from ? '' : r.name)].filter(w => want.has(w)).length;
+  const from = latest.length ? latest : usable.some(r => !r.historical) ? usable.filter(r => !r.historical) : usable;
+  return from.reduce((best, r) => !best || score(r) > score(best) ? r : best, null);
+}
+function suggestions(d, r) {
+  if (!r?.queryable && d.map_access) return ['What does this dataset cover?', 'Is there a similar dataset you can analyse?'];
+  if (r?.queryable) return ['What can this tell me?', 'Show me the main trend or ranking', 'Are there any gaps I should know about?'];
+  return ['What’s in these files?', 'Is there a similar dataset you can analyse?'];
+}
+
+// Links go through the host, which opens them in the browser; the browser then downloads a file.
+function anchor(cls, url, said, ...kids) {
+  const a = el('a', cls, ...kids);
+  a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const failed = () => { said.textContent = `The link couldn’t be opened from here. Copy it instead: ${url}`; };
+    said.textContent = '';
+    request('ui/open-link', { url }).then(x => { if (x?.isError) failed(); }, failed);
+  });
+  return a;
+}
+const isLink = u => /^https?:\/\//.test(u || '');
+// Some "files" are links to a web page: say Open for those.
+const isFile = u => /\.(csv|tsv|txt|xlsx?|xlsm|ods|pdf|docx?|zip|7z|gz|json|geojson|kml|kmz|gpkg|tiff?|jpe?g|png|xml)(\?|$)/i.test(u) || /\/(download|exports|attachments)\//i.test(u);
+function icon(path) {
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', path); s.append(p);
+  return s;
+}
+const size = n => !(n > 0) ? '' : n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+
+function description(d, said) {
+  const plain = (d.description || '').replace(/\r\n?/g, '\n').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|^#+\s*/gm, '');
+  const paras = plain.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  const text = el('div', 'desc'), links = el('p', 'links'), fill = ps => text.replaceChildren(...ps.map(p => el('p', '', p)));
+  const first = paras[0] || '', brief = first.length > 600 ? first.slice(0, 560).replace(/\s+\S*$/, '') + '…' : first;
+  fill(brief ? [brief] : []);
+  if (paras.length > 1 || brief !== first) {
+    const more = button('link', () => { fill(paras); more.remove(); text.tabIndex = -1; text.focus({ preventScroll: true }); }, 'Read more');
+    links.append(more);
+  }
+  if (isLink(d.url)) links.append(anchor('', d.url, said, `View on ${portal}`));
+  return [text, links];
+}
+
+// ---- what is inside a file: every column, or the first rows
+const KIND = { text: 'Text', number: 'Number', timestamp: 'Date', date: 'Date', bool: 'Yes/no' };
+function sheet(cls, label, heads, rows) {
+  const box = el('div', `sheet ${cls}`, el('table', '', el('thead', '', el('tr', '', ...heads)), el('tbody', '', ...rows)));
+  box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', label);
+  return box;
+}
+const headCell = (text, cls) => { const h = el('th', cls, text); h.scope = 'col'; return h; };
+const described = c => !!c.definition && c.definition !== 'TBC';
+function structure(t, ask) {
+  const about = c => described(c) ? c.definition : el('span', 'none', 'Not described by the publisher');
+  return askable(sheet('struct', 'Table structure', ['Column', 'Type', 'Description'].map(h => headCell(h)),
+    t.columns.map(c => el('tr', '', el('td', '', c.name), el('td', '', KIND[c.type] || c.type), el('td', '', about(c))))),
+    i => t.columns[i].name, ask && (i => ask(t.columns[i])), 'column');
+}
+// Council portals' /exports/xls is an XML format that can't be previewed; the same data is there as CSV.
+const isWorkbook = r => !/\/exports\/xls(\?|$)/i.test(r.url || '') && (/^\.?(xls|xlsx|xlsm|xslx)$/i.test(r.format || '') || /\.xls[xm]?(\?|$)/i.test(r.url || ''));
+const isZip = r => r.format === 'ZIP' || (/^(CSV|TXT|XLSX?)$/.test(r.format || '') && /\.zip(\?|$)/i.test(r.url || ''));
+// Lets the user choose a line of a table and ask about it: a row of data, or a column in the table's structure.
+// ask(i) sends the question; name(i) is what the line is called.
+function askable(box, name, ask, what = 'row') {
+  if (!canAsk || !ask) return [box];
+  const rows = [...box.querySelectorAll('tbody tr')], hint = el('p', 'sub', `Select a ${what} to ask about it.`);
+  let at = null, sending = false;
+  const go = button('', () => {
+    if (at === null || sending) return;
+    const i = at, told = t => { if (at === i) hint.textContent = t; };
+    sending = true;
+    ask(i).then(() => told('Sent. Continue in the conversation.'), () => told('Couldn’t confirm that the question was sent. You can try again.'))
+      .finally(() => { sending = false; });
+  }, `Ask about this ${what}`);
+  go.disabled = true; hint.setAttribute('aria-live', 'polite'); box.classList.add('can');
+  rows.forEach((tr, i) => {
+    const choose = () => {
+      at = i; go.disabled = false; hint.textContent = `${name(i)} selected.`;
+      rows.forEach((x, k) => { x.classList.toggle('on', k === i); k === i ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'); });
+    };
+    tr.tabIndex = 0;
+    tr.addEventListener('click', () => { if (String(getSelection())) return; choose(); });  // not when copying text
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+  });
+  return [box, el('div', 'rowask', hint, go)];
+}
+// A sheet as laid out in Excel, with its row numbers and column letters: any row may be the heading.
+function sheetRows(s, ask, load) {
+  if (!s.rows.length) return el('p', 'sub', 'This sheet has no text or numbers in it.');
+  const cell = v => { const n = el('td', typeof v === 'number' ? 'n' : '', v === null ? '' : String(v)); if (v !== null) n.title = String(v); return n; };
+  return paged(s, load, x => askable(sheet('rows excel', `Rows of the sheet ${s.name}`, [headCell('', 'at'), ...x.columns.map(c => headCell(c))],
+      x.rows.map((r, i) => { const at = el('th', 'at', num(x.row_numbers[i])); at.scope = 'row'; return el('tr', '', at, ...r.map(cell)); })),
+      i => `Row ${num(x.row_numbers[i])}`, ask && (i => ask(`row ${x.row_numbers[i]} of the sheet “${oneLine(s.name, 100)}”, by column letter`, x.columns, x.rows[i]))),
+    x => ` Blank rows and columns are left out.${x.columns_left_out ? ` ${plural(x.columns_left_out, 'more column')} not shown.` : ''}`);
+}
+// Tabs over one body. draw(i) returns what the tab shows.
+function tabbed(label, names, start, draw) {
+  const body = el('div'), tabs = el('div', 'tabs');
+  tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', label);
+  body.id = 'tabpanel'; body.setAttribute('role', 'tabpanel');
+  let at = start;
+  const choose = (i, focus) => {
+    at = i;
+    [...tabs.children].forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+    body.setAttribute('aria-labelledby', `tab${i}`);
+    body.replaceChildren(...draw(i, body));
+    if (focus) tabs.children[i].focus();
+  };
+  tabs.append(...names.map((name, i) => {
+    const b = button('', () => choose(i), name);
+    b.id = `tab${i}`; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'tabpanel');
+    return b;
+  }));
+  tabs.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { e.preventDefault(); choose((at + step + names.length) % names.length, true); }
+  });
+  choose(start);
+  return [tabs, body];
+}
+function dataSheet(label, names, rows, numeric, head) {
+  const right = names.map((_, i) => numeric?.[i] || typeof rows[0]?.[i] === 'number');
+  const cell = (v, i) => {
+    const blank = v === null || v === undefined || v === '';
+    const n = el('td', `${right[i] ? 'n' : ''}${blank ? ' none' : ''}`, blank ? 'blank' : String(v));
+    if (!blank) n.title = String(v);
+    return n;
+  };
+  return sheet('rows', label, names.map((h, i) => head ? head(h, i, right[i] ? 'n' : '') : headCell(h, right[i] ? 'n' : '')),
+    rows.map(r => el('tr', '', ...names.map((_, i) => cell(r[i], i)))));
+}
+function fileRows(t, ask, load) {
+  if (!t.rows.length) return el('p', 'sub', 'This file has no rows.');
+  return paged(t, load, (x, offset) => askable(dataSheet('Rows of the file', x.columns, x.rows),
+    i => `Row ${num(offset + i + 1)}`, ask && (i => ask(`data row ${offset + i + 1}`, x.columns, x.rows[i]))), () => '');
+}
+// Pages of a file or sheet, in its own order. The number of rows is known only once the server has read to the end,
+// and only the first part of a large file can be reached.
+function paged(first, load, rows, extra) {
+  const root = el('div', 'whole'), body = el('div'), said = el('p', 'note');
+  said.setAttribute('aria-live', 'polite');
+  let asked = 0;
+  function go(offset) {
+    const mine = ++asked;
+    root.setAttribute('aria-busy', 'true'); said.textContent = '';
+    (offset ? load(offset) : Promise.resolve(first)).then(x => {
+      if (mine !== asked) return;
+      if (!x?.rows) throw new Error('no rows');
+      // Pages after the first read further, so they know how many rows there are: the first page then does too.
+      for (const k of ['total_rows', 'reachable_rows']) if (x[k] !== undefined) first[k] = x[k];
+      root.removeAttribute('aria-busy');
+      draw(x, offset);
+      (body.querySelector('.pages [aria-current]') || body.querySelector('.pages button:not(:disabled)'))?.focus({ preventScroll: true });
+    }).catch(() => {
+      if (mine !== asked) return;
+      root.removeAttribute('aria-busy');
+      said.replaceChildren('These rows didn’t load. ', button('link', () => go(offset), 'Try again'));
+    });
+  }
+  function draw(x, offset) {
+    const total = x.total_rows ?? first.total_rows, reach = total ?? x.reachable_rows ?? first.reachable_rows, size = ROWS_PER_PAGE;
+    const cut = total === undefined && reach !== undefined;
+    const line = el('p', 'sub', (x.rows.length ? `Rows ${num(offset + 1)}–${num(offset + x.rows.length)}` : 'No rows this far in')
+      + (total !== undefined ? ` of ${num(total)}.` : cut ? ` of the first ${num(reach)}. The file is too large to show in full here: download it for the rest.` : ', and there are more.') + extra(x));
+    line.setAttribute('aria-live', 'polite');
+    let nav = null;
+    if (reach > size) nav = pageNav(Math.ceil(reach / size), offset / size + 1, n => go((n - 1) * size), 'Pages of rows');
+    else if (reach === undefined && x.next_offset) { nav = el('nav', 'pages', button('', () => go(x.next_offset), 'Next rows ›')); nav.setAttribute('aria-label', 'Pages of rows'); }
+    body.replaceChildren(line, ...rows(x, offset), ...(nav ? [nav] : []));
+  }
+  root.append(said, body);
+  draw(first, 0);
+  return root;
+}
+
+// Every row of a queryable table, a page at a time, sorted and filtered by the portal.
+const ROWS_PER_PAGE = 50;
+const SORT_MAX = 10000;  // the server's LOCAL_SORT_LIMIT: numbers stored as text sort correctly up to this many rows
+const SLASHES = /^\d{1,2}\/\d{1,2}\/\d{4}/, ISO = /^\d{4}-\d\d/;
+function wholeTable(t, id, ask) {
+  const cols = t.columns.map((c, i) => {
+    const seen = t.sample.rows.map(r => r[i]).filter(v => v !== null && v !== ''), all = re => seen.length > 0 && seen.every(v => re.test(String(v)));
+    return { ...c, slashes: all(SLASHES), kind: c.type === 'number' ? 'number' : all(SLASHES) || all(ISO) || KIND[c.type] === 'Date' ? 'date' : 'text' };
+  });
+  const OPS = { number: [['is', 'is'], ['gte', 'at least'], ['lte', 'at most']], date: [['is', 'is'], ['gte', 'from'], ['lte', 'up to']], text: [['is', 'is']] };
+  const wordOf = f => OPS[cols.find(c => c.name === f.col).kind].find(([op]) => op === f.op)[1];
+  const root = el('div', 'whole'), now = el('div', 'chips on-now'), body = el('div'), said = el('p', 'note');
+  said.setAttribute('aria-live', 'polite');
+  let state = { sort: null, desc: false, filters: [], offset: 0 }, asked = 0, total = 0;
+
+  const query = s => {
+    const filters = {};
+    for (const f of s.filters) {
+      if (f.op === 'is') (filters[f.col] ||= []).push(f.value);
+      else (filters[f.col] ||= {})[f.op] = f.value;
+    }
+    return { resource_id: id, limit: ROWS_PER_PAGE, offset: s.offset, ...(s.filters.length ? { filters } : {}),
+      ...(s.sort ? { sort: s.sort + (s.desc ? ' desc' : '') } : {}) };
+  };
+  function go(change, then) {
+    const next = { ...state, ...change }, mine = ++asked;
+    root.setAttribute('aria-busy', 'true'); said.textContent = '';
+    call('ckan_query_table', query(next)).then(x => {
+      if (mine !== asked) return;
+      root.removeAttribute('aria-busy');
+      state = next; total = x.total_matching;
+      draw(x); then?.();
+    }).catch(() => {
+      if (mine !== asked) return;
+      root.removeAttribute('aria-busy');
+      said.replaceChildren(change.filters ? 'That filter couldn’t be applied. Numbers are written 100, and dates 2024-07-01. ' : 'These rows didn’t load. ',
+        button('link', () => go(change, then), 'Try again'));
+    });
+  }
+  function head(name, i, cls) {
+    const c = cols[i], th = headCell('', cls), on = state.sort === name;
+    // Sorting that would come out wrong is switched off, with the reason, rather than shown as if it were right.
+    const no = total > SORT_MAX && c.sorts_as_text ? `Can’t be sorted: the portal stores these numbers as text. Filter to ${num(SORT_MAX)} rows or fewer first.`
+      : c.slashes ? 'Can’t be sorted: the portal stores these dates as text, which would put them out of order.'
+      : /,/.test(name) || /\s(asc|desc)$/i.test(name) || /^[-+]/.test(name) ? 'This column can’t be sorted here.' : '';
+    const b = button('', () => go({ sort: on && state.desc ? null : name, desc: on && !state.desc, offset: 0 },
+      () => body.querySelectorAll('th button')[i]?.focus({ preventScroll: true })), `${name}${on ? state.desc ? ' ↓' : ' ↑' : ''}`);
+    b.disabled = !!no; b.title = no || (on ? state.desc ? 'Back to the table’s own order' : 'Sort descending' : 'Sort ascending');
+    if (on) th.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
+    th.append(b);
+    return th;
+  }
+  function draw(x) {
+    now.replaceChildren(...state.filters.map(f => {
+      const b = button('', () => go({ filters: state.filters.filter(y => y !== f), offset: 0, ...unsort() }), `${f.col} ${wordOf(f)} ${f.value} ✕`);
+      b.setAttribute('aria-label', `Remove the filter ${f.col} ${wordOf(f)} ${f.value}`);
+      return b;
+    }));
+    if (!x.rows.length) {
+      body.replaceChildren(el('p', 'sub', state.filters.length ? 'No rows match. “is” needs the exact value, including capitals: choose one from the list as you type.' : 'This table has no rows.'));
+      return;
+    }
+    const from = state.offset + 1, pages = Math.ceil(total / ROWS_PER_PAGE);
+    const place = [...state.filters.map(f => `${f.col} ${wordOf(f)} ${f.value}`), state.sort && `sorted by ${state.sort}${state.desc ? ', descending' : ''}`].filter(Boolean).join('; ');
+    const line = el('p', 'sub', `Rows ${num(from)}–${num(from + x.rows.length - 1)} of ${x.partial ? 'at least ' : ''}${num(total)}${state.filters.length ? ' that match' : ''}.`
+      + (x.partial ? ' This table is too large to check every row; add an “is” filter to narrow it.' : '')
+      + (x.sorted_as_text ? ' Sorted as text, so any numbers are out of order (100 before 20).' : ''));
+    line.setAttribute('aria-live', 'polite');
+    body.replaceChildren(line, ...askable(dataSheet('Rows of the table', x.columns, x.rows, cols.map(c => c.type === 'number'), head),
+      i => `Row ${num(from + i)}`, ask && (i => ask(place ? `row ${from + i} of the rows with this filter and order: ${place}` : `data row ${from + i}`, x.columns, x.rows[i]))),
+      ...(pages > 1 ? [pageNav(pages, Math.floor(state.offset / ROWS_PER_PAGE) + 1, n => go({ offset: (n - 1) * ROWS_PER_PAGE }, () => {
+        body.querySelector('.pages [aria-current]')?.focus({ preventScroll: true });
+      }), 'Pages of rows')] : []));
+  }
+  // Removing or changing filters can leave more rows than a number column can be sorted over.
+  const unsort = () => cols.find(c => c.name === state.sort)?.sorts_as_text ? { sort: null, desc: false } : {};
+
+  // ---- the filter line
+  const form = el('form', 'cut'), col = el('select'), op = el('select'), value = el('input'), list = el('datalist'), known = new Map();
+  col.setAttribute('aria-label', 'Column to filter'); op.setAttribute('aria-label', 'Comparison'); value.setAttribute('aria-label', 'Value');
+  col.append(...cols.map(c => { const o = el('option', '', c.name); o.value = c.name; return o; }));
+  value.autocomplete = 'off'; value.maxLength = 300; list.id = 'values'; value.setAttribute('list', 'values');
+  const chosen = () => cols.find(c => c.name === col.value);
+  const setOps = () => {
+    op.replaceChildren(...OPS[chosen().kind].map(([v, w]) => { const o = el('option', '', w); o.value = v; return o; }));
+    value.value = ''; hintValue(); list.replaceChildren();
+  };
+  const hintValue = () => { value.placeholder = op.value !== 'is' && chosen().kind === 'date' ? 'e.g. 2024-07-01' : 'Value'; };
+  // Suggestions are read when the box is first used, as this goes through the whole column.
+  const suggest = () => {
+    const name = col.value;
+    if (op.value !== 'is') { list.replaceChildren(); return; }
+    if (!known.has(name)) {
+      const got = call('ckan_list_values', { resource_id: id, column: name, limit: 200 });
+      got.catch(() => known.delete(name)); known.set(name, got);
+    }
+    known.get(name).then(v => {
+      if (col.value !== name || op.value !== 'is') return;
+      list.replaceChildren(...v.values.filter(x => x !== null && x !== '').map(x => { const o = el('option'); o.value = String(x); return o; }));
+    }, () => {});
+  };
+  col.addEventListener('change', setOps);
+  op.addEventListener('change', () => { hintValue(); suggest(); });
+  value.addEventListener('focus', suggest);
+  form.append(col, op, value, el('button', '', 'Filter'), list);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const v = value.value, f = { col: col.value, op: op.value, value: op.value === 'is' ? v : v.trim() };
+    if (!v.trim()) { value.focus(); return; }
+    // Several "is" values of a column mean any of them; a range replaces them, and the other way round.
+    const keep = state.filters.filter(x => x.col !== f.col || (f.op === 'is' ? x.op === 'is' && x.value !== f.value : x.op !== 'is' && x.op !== f.op));
+    go({ filters: [...keep, f], offset: 0, ...unsort() }, () => { value.value = ''; });
+  });
+  setOps();
+  root.append(form, now, said, body);
+  body.append(el('p', 'sub', 'Loading…'));
+  go({});
+  return root;
+}
+
+function dataset(d) {
+  know(d);
+  const main = mainTable(d);
+  const files = main ? [main, ...d.resources.filter(r => r !== main)] : d.resources;
+  const opens = r => r.queryable || r.format === 'CSV' || r.format === 'TSV' || isWorkbook(r) || isZip(r);
+  let current = null, tab = 0, shown = 5;
+  // A question is about the whole dataset: a file may be open only to look at it. The tick box narrows it to that file.
+  let onlyFile = false;
+  const subject = () => files.length === 1 ? files[0] : onlyFile ? current : null;
+  const said = el('p', 'note'); said.setAttribute('aria-live', 'polite');
+
+  // ---- ask
+  const ask = el('div', 'ask'), form = el('form'), input = el('input'), send = el('button', 'go', 'Ask');
+  const ideas = el('div', 'chips'), which = el('p', 'note'), told = el('p', 'note');
+  input.placeholder = 'Ask about this dataset'; input.setAttribute('aria-label', 'Ask about this dataset'); input.autocomplete = 'off'; input.maxLength = 1000;
+  which.setAttribute('aria-live', 'polite'); told.setAttribute('aria-live', 'polite');
+  let sending = false;
+  // The user sees this too, so they know a gap won't be filled from elsewhere without their say.
+  const isTable = r => !!r?.queryable && !r.empty;
+  const rule = r => isTable(r || main) ? '' : ' If you can’t read the answer from the portal, tell me before looking anywhere else.';
+  const named = `“${oneLine(d.title, 300)}”`, on = `${oneLine(portal, 100)}, portal id ${d.portal_id}`;
+  const inFile = r => `the ${isTable(r) ? 'table' : 'file'} “${oneLine(r.name, 200)}” (resource id ${r.id}) in the dataset ${named} (${d.name}) on ${on}.`;
+  // One row of a preview, with its values: blanks are left out, and a very wide row is cut.
+  const askRow = (r, file) => (where, names, values) => {
+    const cells = names.map((n, i) => [n, values[i]]).filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([n, v]) => `${oneLine(n, 80)}: ${oneLine(v, 200)}`);
+    const kept = [];
+    let length = 0;
+    for (const c of cells) { if ((length += c.length + 2) > 2000) break; kept.push(c); }
+    const cut = kept.length < cells.length ? ` (first ${kept.length} of ${cells.length} values)` : '';
+    return say(`Tell me more about this row${cut}: ${kept.join('; ')}\n\nIt is ${where}${file ? ` of “${oneLine(file, 300)}”, inside the ZIP` : ''}, in ${inFile(r)}${rule(r)}`);
+  };
+  const askColumn = r => c => say(`What does the column “${oneLine(c.name, 200)}” mean, and what values does it have?\n\nIt is in ${inFile(r)} `
+    + (described(c) ? `The publisher describes it as: “${oneLine(c.definition, 500)}”.`
+      : 'The publisher doesn’t describe it there. Check the dataset’s description and its other files for a data dictionary or guide. If nothing explains it, say so, and say which parts of your answer are a guess.'));
+  const put = question => {
+    question = oneLine(question, 1000);
+    if (!question) { input.focus(); return; }
+    if (sending) return;
+    sending = true;
+    const r = subject();
+    const about = r ? `About ${inFile(r)}`
+      : `About the whole dataset ${named} (${d.name}) on ${on}, which has ${num(files.length)} files.`;
+    say(`${question}\n\n${about}${rule(r)}`)
+      .then(() => { input.value = ''; told.textContent = 'Sent. Continue in the conversation.'; },
+            () => { told.textContent = 'Couldn’t confirm that the question was sent. You can try again.'; })
+      .finally(() => { sending = false; });
+  };
+  form.append(input, send);
+  const maps = { service: 'These are web map services for mapping software, which can’t be read here.',
+    attach: 'These map files can’t be read here. To ask about what’s in them, download one below and attach it to the chat.',
+    image: 'These are maps or photos stored as large image files, which can’t be read here. Use the links below to open them.' };
+  if (maps[d.map_access]) ask.append(el('p', 'note maps', maps[d.map_access]));
+  form.addEventListener('submit', e => { e.preventDefault(); put(input.value); });
+  ask.append(form, ideas, which, told);
+  function aim() {
+    ideas.replaceChildren(...suggestions(d, subject() || main).map(s => button('', () => put(s), s)));
+  }
+  function scope() {  // after a file is opened or closed: back to the whole dataset
+    onlyFile = false;
+    aim();
+    if (files.length < 2) { which.replaceChildren(); return; }
+    if (!current) { which.replaceChildren(`Your question will be about the whole dataset (${num(files.length)} files).`); return; }
+    const tick = el('input');
+    tick.type = 'checkbox'; tick.id = 'onlyfile';
+    tick.addEventListener('change', () => { onlyFile = tick.checked; aim(); });
+    which.replaceChildren(el('label', 'only', tick, el('span', '', `Only ask about “${current.name || 'this file'}”`)));
+  }
+
+  // ---- files: a name opens its file in place, with its columns and first rows in tabs. One is open at a time.
+  const box = el('ul', 'files'), loaded = new Map(), grids = new Map();  // grids keep their page, order and filters
+  const fetchFile = r => {
+    if (!loaded.has(r.id)) {
+      const got = r.queryable ? call('ckan_describe_table', { resource_id: r.id, sample: 10 }) : call('ckan_preview_file', { resource_id: r.id, rows: ROWS_PER_PAGE });
+      got.catch(() => loaded.delete(r.id));  // so opening it again tries again
+      loaded.set(r.id, got);
+    }
+    return loaded.get(r.id);
+  };
+  // What ckan_preview_file returned: sheets, a ZIP's files, plain rows, or why there is nothing to show.
+  function previewed(t, args) {
+    if (t.files) return zipped(t, args, '');  // first: a ZIP's answer also carries the chosen file's sheets or rows
+    const ask = askRow(files.find(f => f.id === args.resource_id), args.file);
+    const further = sheet => offset => call('ckan_preview_file', { ...args, ...(sheet ? { sheet } : {}), offset }).then(x => {
+      while (x.inside) x = x.inside;
+      return sheet ? x.sheets.find(s => s.name === sheet) : x;
+    });
+    if (t.sheets) {
+      if (!t.sheets.length) return [el('p', 'sub', 'This workbook has no sheets to show.')];
+      // Large workbooks come with only their first sheets filled in; the others are read when opened.
+      return tabbed('Sheets', t.sheets.map(s => s.name), 0, (i, body) => {
+        const s = t.sheets[i];
+        if (s.rows) return [sheetRows(s, ask, further(s.name))];
+        const wait = el('p', 'sub', 'Loading…');
+        call('ckan_preview_file', { ...args, sheet: s.name }).then(x => {
+          const from = x.inside || x;
+          Object.assign(s, from.sheets.find(y => y.name === s.name));
+          if (wait.isConnected) body.replaceChildren(sheetRows(s, ask, further(s.name)));
+        }).catch(() => { wait.textContent = 'This sheet didn’t load. Choose it again to retry.'; });
+        return [wait];
+      });
+    }
+    if (t.columns) return [fileRows(t, ask, further())];
+    return [el('p', 'sub', `This file can’t be previewed${t.problem ? `: it’s ${t.problem}` : ''}. Try Download.`)];
+  }
+  function zipped(t, args, outer) {
+    const usable = t.files.filter(f => f.can_preview);
+    if (!usable.length) {
+      const names = t.files.slice(0, 10).map(f => el('li', '', f.name));
+      return [el('p', 'sub', `This ZIP holds ${plural(t.total_files, 'file')}, but no CSV or Excel files that can be previewed.`), el('ul', 'names', ...names),
+        t.total_files > names.length ? el('p', 'sub', `and ${num(t.total_files - names.length)} more`) : ''];
+    }
+    const body = el('div'), pick = el('select'), path = name => outer ? `${outer} > ${name}` : name;
+    const draw = x => {
+      const file = path(x.file);
+      body.replaceChildren(...(x.inside ? zipped(x.inside, args, file)
+        : previewed({ ...x, files: undefined }, { ...args, file })));
+    };
+    pick.setAttribute('aria-label', outer ? 'File in the inner ZIP' : 'File in the ZIP');
+    pick.append(...usable.map(f => { const o = el('option', '', `${f.name}${size(f.size) ? ` (${size(f.size)})` : ''}`); o.value = f.name; return o; }));
+    pick.value = t.file;
+    let asked = 0;
+    pick.addEventListener('change', () => {
+      const mine = ++asked;
+      body.replaceChildren(el('p', 'sub', 'Loading…'));
+      call('ckan_preview_file', { ...args, file: path(pick.value) }).then(x => { if (mine === asked) draw(outer ? x.inside : x); })
+        .catch(() => { if (mine === asked) body.replaceChildren(el('p', 'sub', 'This file couldn’t be read. Choose it again to retry, or try Download.')); });
+    });
+    draw(t);
+    return [el('div', 'pick', el('span', 'sub', outer ? 'Inside it:' : `${plural(t.total_files, 'file')} in this ZIP:`), pick), body];
+  }
+  function panel(r) {
+    const p = el('div', 'panel', el('p', 'sub', 'Loading…'));
+    fetchFile(r).then(t => {
+      if (r.queryable && !t.total_rows) {  // the portal never loaded this table's rows: read the file itself
+        r.empty = true;
+        const args = { resource_id: r.id, rows: ROWS_PER_PAGE };
+        return call('ckan_preview_file', args).then(x => p.replaceChildren(el('p', 'sub', 'The portal has no rows for this table, so this is the file itself.'), ...previewed(x, args)),
+          () => p.replaceChildren(el('p', 'sub', 'The portal has no rows for this table, and the file couldn’t be read from the publisher’s site. Try Download.')));
+      }
+      if (!r.queryable) { p.replaceChildren(...previewed(t, { resource_id: r.id, rows: ROWS_PER_PAGE })); return; }
+      p.replaceChildren(...tabbed(r.name || 'File', ['Data', 'Table structure'], tab, i => {
+        tab = i;  // kept when another file is opened
+        if (!i && !grids.has(r.id)) grids.set(r.id, wholeTable(t, r.id, askRow(r)));
+        return [...(i ? structure(t, askColumn(r)) : [grids.get(r.id)]),
+          el('p', 'sub count', `${plural(t.total_rows, 'row')}, ${plural(t.columns.length, 'column')}`)];
+      }));
+    }).catch(() => p.replaceChildren(el('p', 'sub', r.queryable ? 'This table didn’t load. Close it and open it again to retry.'
+      : 'This file couldn’t be read from the publisher’s site. Try Download.')));
+    return p;
+  }
+  function row(r) {
+    const name = r.name || 'Unnamed file', to = month(r.period?.[1]);
+    const kids = [el('b', '', name), el('span', '', [r.name_from ? 'no name given' : '', r.format, size(r.size), to && `data to ${to}`, r.queryable ? '' : opens(r) ? 'preview only' : 'no preview'].filter(Boolean).join(' · '))];
+    const line = el('div', 'row');
+    if (opens(r)) {
+      const b = button('f', () => { current = current === r ? null : r; fill(); scope(); box.querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.focus({ preventScroll: true }); }, ...kids);
+      b.dataset.id = r.id; b.setAttribute('aria-expanded', String(r === current));
+      line.append(b);
+    } else line.append(el('div', 'f', ...kids));
+    if (isLink(r.url)) {
+      const file = isFile(r.url), word = file ? 'Download' : 'Open';
+      const a = anchor('get', r.url, said, icon(file ? 'M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10' : 'M6 3H3v10h10v-3M9 3h4v4M13 3 7.5 8.5'));
+      a.setAttribute('aria-label', `${word} ${name}`); a.title = file ? 'Download' : 'Open the publisher’s page';
+      line.append(a);
+    }
+    return el('li', '', line, r === current ? panel(r) : null);
+  }
+  function fill() {
+    box.replaceChildren(...files.slice(0, shown).map(row));
+    if (files.length > shown) box.append(el('li', '', button('f all', () => {
+      const at = shown; shown = Infinity; fill();
+      box.children[at]?.querySelector('button, a')?.focus({ preventScroll: true });
+    }, `Show all ${num(files.length)} files`)));
+  }
+
+  const back = results ? button('back', () => { turn++; view.removeAttribute('aria-busy'); spot = results.d.portal_id; list(results.args, results.d, results.name); }, '‹ Back to results')
+    : button('back', goHome, '‹ Start page');
+  page(el('div', 'head', back), title(d.title || d.name), el('p', 'sub', d.publisher || ''), facts(d.freshness, main),
+    ...description(d, said), canAsk ? ask : null,
+    el('h3', '', `Files (${num(files.length)})`), box, said, d.resources_note ? el('p', 'sub', d.resources_note) : null,
+    d.license ? el('p', 'foot', `Licence: ${d.license}`) : null);
+  fill(); scope();
+}
+
+// ---------------------------------------------------------------- the user's portals
+function portalsPage(note, undo) {
+  search.value = '';
+  const ask = (action, address, name) => call('ckan_manage_portals', { action, address, ...(name === undefined ? {} : { name }) });
+  const form = el('form'), address = el('input'), check = el('button', 'go', 'Check'), out = el('div'), rows = el('ul', 'portals');
+  address.placeholder = 'e.g. data.gov.au/data'; address.setAttribute('aria-label', 'Address of a CKAN portal');
+  address.autocomplete = 'off'; address.spellcheck = false; address.maxLength = 500; address.inputMode = 'url';
+  out.setAttribute('aria-live', 'polite');
+  form.append(address, check);
+  let busy = false;
+  const said = text => out.replaceChildren(el('p', 'note oops', text));
+  // One change at a time. Afterwards the page is drawn again from what the server says.
+  async function change(action, id, done, name, oops = said) {
+    if (busy) return;
+    busy = true; view.setAttribute('aria-busy', 'true');
+    const asked = turn;
+    try {
+      const d = await ask(action, id, name);
+      if (d.my_portals) keep(d);
+      if (asked !== turn) return;
+      if (d.problem) oops(`${d.problem}.`); else done(d);
+    } catch { if (asked === turn) oops('That didn’t work. Try again.'); }
+    finally { busy = false; if (asked === turn) view.removeAttribute('aria-busy'); }
+  }
+  function keep(d) {
+    const names = () => JSON.stringify(yours.map(p => [p.id, p.name])), before = names();
+    yours = d.my_portals; home = null; results = null;
+    if (!yours.some(p => p.id === spot) && !(spot === 'all' && yours.length > 1)) spot = (yours.find(p => p.default) || {}).id || '';
+    if (spot && spot !== 'all') portal = nameOf(spot);
+    know({});
+    if (canTell && before !== names())  // so that Claude knows about it before the next question
+      request('ui/update-model-context', { content: [{ type: 'text', text: `The user changed their list of CKAN portals. It now holds: ${yours.map(p => `${oneLine(p.name, 80)} (portal_id ${p.id})`).join('; ') || 'none'}.` }] }).catch(() => {});
+  }
+  // The portal's line becomes a box with its name, until it is saved or cancelled.
+  function rename(li, p) {
+    const f = el('form'), box = el('input'), tip = el('p', 'note'), was = [...li.childNodes];
+    const hint = p.own_name ? `Leave empty to go back to “${p.own_name}”.` : 'Only changes what it’s called here and in your assistant’s answers.';
+    const cancel = () => { li.replaceChildren(...was); li.querySelector('.rename').focus(); };
+    box.value = p.name; box.maxLength = 80; box.autocomplete = 'off'; box.setAttribute('aria-label', `New name for ${p.name}`);
+    tip.textContent = hint; tip.setAttribute('aria-live', 'polite');
+    f.append(box, el('button', 'go', 'Save'), button('', cancel, 'Cancel'), tip);
+    f.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); cancel(); } });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = box.value.trim();
+      if (name === p.name || (!name && !p.own_name)) { cancel(); return; }
+      change('rename', p.id, () => portalsPage(`${p.name} is now called ${nameOf(p.id)}.`), name, text => { tip.textContent = text; box.focus(); });
+    });
+    li.replaceChildren(f); box.focus(); box.select();
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const given = address.value.trim();
+    if (!given) { address.focus(); return; }
+    said('Checking…');
+    change('check', given, ({ found }) => {
+      const words = el('div', '', el('b', '', found.name), el('p', 'sub', `${found.id} · ${plural(found.datasets, 'dataset')}`));
+      out.replaceChildren(el('div', 'found', words, found.listed ? el('span', 'note', 'Already on your list') : button('go', () => change('add', given, d => portalsPage(`${d.found.name} was added.`)), 'Add')));
+    });
+  });
+  rows.append(...yours.map(p => el('li', '',
+    el('div', 'who', el('b', '', p.name), el('span', 'sub', `${p.id}${p.datasets ? ` · ${plural(p.datasets, 'dataset')}` : ''}`)),
+    el('div', 'acts',
+      button('', () => goTo(p.id), 'Open'),
+      yours.length < 2 ? null : p.default ? el('span', 'note', 'Opens first') : button('', () => change('default', p.id, () => portalsPage(`The explorer now opens on ${p.name}.`)), 'Open first'),
+      button('rename', e => rename(e.currentTarget.closest('li'), p), 'Rename'),
+      button('', () => change('remove', p.id, () => portalsPage(`${p.name} was removed.`, p)), 'Remove')))));
+  for (const [li, p] of [...rows.children].map((li, i) => [li, yours[i]]))
+    for (const b of li.querySelectorAll('button')) b.setAttribute('aria-label', `${b.textContent}: ${p.name}`);
+  page(el('div', 'head', spot ? button('back', goHome, '‹ Start page') : null), title('Your portals'),
+    el('p', 'sub', 'Your assistant looks for data in these. The list is kept on this computer.'),
+    note ? el('p', 'note', note, ' ', undo ? button('link', () => change('add', undo.address, d => portalsPage(`${d.found.name} is back.`)), 'Undo') : null) : null,
+    yours.length ? rows : el('p', 'note', 'There are none yet. Add the address of a CKAN data portal to start.'),
+    el('h3', '', 'Add a portal'), form, out);
+}
+
+document.getElementById('find').addEventListener('submit', e => {
+  e.preventDefault();
+  const query = search.value.trim();
+  query ? find({ query, group: 'all' }, '') : goHome();
+});
+
+request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'opendataiq-browse', version: '1' }, appCapabilities: {} })
+  .then(r => { canCall = !!r?.hostCapabilities?.serverTools; canAsk = !!r?.hostCapabilities?.message; canTell = !!r?.hostCapabilities?.updateModelContext; applyContext(r?.hostContext || {}); }, () => {})
+  .then(() => notify('ui/notifications/initialized', {}));
+}
+</script>
+</body>
+</html>

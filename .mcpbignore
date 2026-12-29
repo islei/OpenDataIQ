@@ -1,0 +1,12 @@
+# Only the server itself goes in the Claude Desktop bundle
+/.venv/
+/.claude/
+.pytest_cache/
+__pycache__/
+*.pyc
+/dist/
+/build/
+/docs/
+/eval/
+/tests/
+/server.json

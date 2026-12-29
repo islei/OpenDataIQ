@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OpenDataIQ map</title>
+<style>
+/* In-chat map for ckan_show_map. The only outside resource is the background map's tiles, declared in the resource's
+   CSP (resourceDomains). Without them the points still draw, on a plain background. Colours match the chart. */
+:root{color-scheme:light dark;
+  --ink:var(--color-text-primary,light-dark(#191919,#efefef));
+  --muted:var(--color-text-secondary,light-dark(#5f5f5b,#a9a8a2));
+  --rule:var(--color-border-primary,light-dark(#dddcd5,#403f3b));
+  --surface:var(--color-background-primary,light-dark(#ffffff,#262624));
+  --wash:light-dark(rgb(0 0 0/.05),rgb(255 255 255/.08));
+  --s0:light-dark(#257de0,#338ced);--s1:light-dark(#f47230,#e76624);--s2:light-dark(#00b894,#00a888);
+  --s3:light-dark(#f2a600,#d28e05);--s4:light-dark(#ee7fac,#e24d8b);--s5:light-dark(#008a17,#0aac23);
+  --other:light-dark(#8d8c86,#85847e);
+  --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:transparent;color:var(--ink);font:14px/1.45 var(--font)}
+#app{padding:8px 4px}
+header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+h2{font-size:16px;line-height:1.3;font-weight:600;margin:0;overflow-wrap:anywhere}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:5px 12px;min-height:32px;cursor:pointer}
+button:hover:not(:disabled){background:linear-gradient(var(--wash),var(--wash)),var(--surface)}
+button:disabled{color:var(--muted);cursor:default}
+:focus-visible{outline:2px solid var(--s0);outline-offset:2px}
+.switch{display:flex;flex:none}
+.switch button:first-child{border-radius:8px 0 0 8px;border-right:0}
+.switch button:last-child{border-radius:0 8px 8px 0}
+.switch [aria-pressed=true]{background:var(--wash);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+.legend li{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.legend i{width:12px;height:12px;border-radius:50%;flex:none}
+.legend i.ring{background:transparent!important;border:2px dashed var(--ink);border-radius:50%}
+.legend small{color:var(--muted);font-size:12px}
+#plot{position:relative;margin-top:10px;border-radius:8px;overflow:hidden;border:1px solid var(--rule);background:light-dark(#f2efe9,#2f2e2b);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#plot.drag{cursor:grabbing}
+.tiles{position:absolute;left:0;top:0;transform-origin:0 0}
+.tiles img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+:root[data-theme=dark] .tiles img{filter:brightness(.8) contrast(1.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tiles img{filter:brightness(.8) contrast(1.05)}}
+#plot svg{position:absolute;left:0;top:0;display:block;overflow:visible}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:34px;height:34px;min-height:0;padding:0;font-size:18px;line-height:1;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.zoom button.fit{display:grid;place-items:center}
+#plot .zoom svg{position:static;width:16px;height:16px}
+.credit{position:absolute;left:0;bottom:0;padding:1px 6px;font-size:11px;color:#333;background:rgb(255 255 255/.75);border-top-right-radius:6px;pointer-events:auto}
+.credit a{color:inherit}
+.pick{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule);min-height:52px}
+#read{font-size:13px;overflow-wrap:anywhere;flex:1}
+#read dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;margin:0}
+#read dt{color:var(--muted)}
+#read dd{margin:0;font-variant-numeric:tabular-nums}
+#ask,#where{flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+.none{color:var(--muted)}
+.wide{overflow:auto;margin-top:10px;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;vertical-align:bottom;position:sticky;top:0;background:var(--surface)}
+td.num,th.num{text-align:right}
+td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.on{background:var(--wash)}
+.notes{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.notes p{margin:3px 0;overflow-wrap:anywhere}
+a{color:inherit}
+.msg{margin:0;padding:16px 4px;color:var(--muted)}
+@media(max-width:480px){header,.pick{flex-direction:column;align-items:stretch}.switch{align-self:flex-start}button{min-height:44px}.zoom button{width:44px;height:44px}}
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">Waiting for the map…</p></main>
+<script>
+{
+// ---------------------------------------------------------------- MCP Apps messaging (JSON-RPC 2.0 over postMessage)
+let nextId = 1;
+const pending = new Map();
+const post = msg => window.parent.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+const request = (method, params) => new Promise((resolve, reject) => {
+  const id = nextId++; pending.set(id, { resolve, reject }); post({ id, method, params });
+});
+const notify = (method, params) => post({ method, params });
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent) return;
+  const m = e.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+  if (m.id !== undefined && !m.method) {
+    const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+    m.error ? p.reject(m.error) : p.resolve(m.result);
+    return;
+  }
+  if (m.method === 'ui/notifications/tool-input') { if (!drawn) say('Finding the places…'); }
+  else if (m.method === 'ui/notifications/tool-result') showResult(m.params || {});
+  else if (m.method === 'ui/notifications/tool-cancelled') say('The map was cancelled.');
+  else if (m.method === 'ui/notifications/host-context-changed') applyContext(m.params || {});
+  else if ((m.method === 'ui/resource-teardown' || m.method === 'ping') && m.id !== undefined) post({ id: m.id, result: {} });
+});
+
+function applyContext(ctx) {
+  const root = document.documentElement;
+  if (ctx.theme) root.dataset.theme = ctx.theme;
+  for (const [k, v] of Object.entries(ctx.styles?.variables || {}))
+    if (k.startsWith('--') && typeof v === 'string') root.style.setProperty(k, v);
+}
+
+let lastH = 0;
+new ResizeObserver(() => {
+  const box = document.body.getBoundingClientRect(), h = Math.ceil(box.height);
+  if (h && h !== lastH) { lastH = h; notify('ui/notifications/size-changed', { width: Math.ceil(box.width), height: h }); }
+}).observe(document.body);
+
+// ---------------------------------------------------------------- helpers
+// Text from datasets is only ever set through textContent, never parsed as HTML.
+const app = document.getElementById('app');
+let drawn = false, canAsk = false;
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+const SVG = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+function say(text) { app.replaceChildren(el('p', 'msg', text)); }
+const isNum = v => typeof v === 'number';
+const show = v => v === null || v === undefined || v === '' ? '—' : isNum(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 6 }) : String(v);
+
+function showResult(res) {
+  const d = res.structuredContent;
+  if (res.isError || !d?.map || !Array.isArray(d.features)) { say('The map could not be made.'); return; }
+  render(d);
+}
+
+// ---------------------------------------------------------------- Web Mercator
+const TILE = 256, MINZ = 1, MAXZ = 19;
+const world = z => TILE * 2 ** z;
+function project(lon, lat, z) {
+  const s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180), w = world(z);
+  return [(lon + 180) / 360 * w, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * w];
+}
+
+// ---------------------------------------------------------------- the map
+function render(d) {
+  drawn = true;
+  const m = d.map, feats = d.features, centre = m.centre, basemap = m.tiles;
+  const groups = m.groups || [];
+  const colour = k => groups[k]?.other ? 'var(--other)' : `var(--s${(k || 0) % 6})`;
+  if (!feats.length && !centre) { say('Nothing matched, so there is nothing to map.'); return; }
+
+  // ---- frame
+  const header = el('header'), words = el('div'), sw = el('div', 'switch');
+  words.append(el('h2', '', m.title));
+  if (m.subtitle) words.append(el('p', 'sub', m.subtitle));
+  sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Show as');
+  const tabs = ['Map', 'List'].map(n => { const b = el('button', '', n); b.type = 'button'; return b; });
+  sw.append(...tabs);
+  header.append(words, sw);
+
+  const legend = el('ul', 'legend');
+  groups.forEach((g, i) => {
+    const li = el('li'), k = el('i'); k.style.background = colour(i);
+    li.append(k, g.name, ' ', el('small', '', `(${g.count.toLocaleString(undefined)})`)); legend.append(li);
+  });
+  if (centre?.radius_m) { const li = el('li'); li.append(el('i', 'ring'), `${centre.radius_m.toLocaleString(undefined)} m around ${centre.label}`); legend.append(li); }
+
+  const plot = el('div'); plot.id = 'plot'; plot.tabIndex = 0;
+  plot.setAttribute('role', 'application');
+  plot.setAttribute('aria-roledescription', 'map');
+  plot.setAttribute('aria-label', `${m.title}. ${feats.length} records. Drag or use the arrow keys to move, plus and minus to zoom. The list shows the same records.`);
+  const tiles = el('div', 'tiles'), svg = svgEl('svg', {}), layer = svgEl('g', {});
+  svg.append(layer);
+  const zoomBox = el('div', 'zoom');
+  const zin = el('button', '', '+'), zout = el('button', '', '−'), zfit = el('button', 'fit');
+  zin.setAttribute('aria-label', 'Zoom in'); zout.setAttribute('aria-label', 'Zoom out'); zfit.setAttribute('aria-label', 'Show everything'); zfit.title = 'Show everything';
+  const corners = svgEl('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+  corners.append(svgEl('path', { d: 'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4' }));
+  zfit.append(corners);
+  for (const b of [zin, zout, zfit]) { b.type = 'button'; b.addEventListener('pointerdown', e => e.stopPropagation()); }
+  zoomBox.append(zin, zout, zfit);
+  // Quick clicks on a button are also a double-click, which on the map zooms towards the pointer.
+  zoomBox.addEventListener('dblclick', e => e.stopPropagation());
+  plot.append(tiles, svg, zoomBox);
+  if (basemap?.credit) {
+    const credit = el('div', 'credit'), linked = /^https:\/\//.test(basemap.link || ''), cl = el(linked ? 'a' : 'span', '', basemap.credit);
+    if (linked) {
+      cl.href = basemap.link; cl.target = '_blank'; cl.rel = 'noopener';
+      cl.addEventListener('click', e => { e.preventDefault(); request('ui/open-link', { url: cl.href }).catch(() => {}); });
+      cl.addEventListener('pointerdown', e => e.stopPropagation());
+    }
+    credit.append(cl); plot.append(credit);
+  }
+
+  const read = el('div'), ask = el('button', '', 'Ask about this');
+  read.id = 'read'; read.setAttribute('aria-live', 'polite');
+  ask.id = 'ask'; ask.type = 'button'; ask.disabled = true; ask.hidden = !canAsk;
+  const where = el('button', '', 'Show on map'); where.id = 'where'; where.type = 'button';
+  const acts = el('div', 'acts'); acts.append(where, ask);
+  const pick = el('div', 'pick'); pick.append(read, acts);
+
+  // ---- view state: zoom level and the world-pixel position of the view's centre
+  // Points and tiles are placed relative to (bx, by), reset on each draw: world pixels pass 30 million at zoom 17,
+  // beyond what browsers draw and lay out reliably.
+  let W = 600, H = 360, z = 10, cx = 0, cy = 0, bx = 0, by = 0, selected = null;
+  const at = (lon, lat) => { const [x, y] = project(lon, lat, z); return [x - bx, y - by]; };
+  const b = m.bounds || (centre ? [centre.longitude, centre.latitude, centre.longitude, centre.latitude] : [-170, -55, 170, 70]);
+  function fit() {
+    W = Math.max(260, Math.floor(plot.clientWidth || 600)); H = W < 420 ? 300 : 380;
+    z = MAXZ - 1;
+    for (; z > MINZ; z--) {
+      const [x0, y1] = project(b[0], b[1], z), [x1, y0] = project(b[2], b[3], z);
+      if (x1 - x0 <= W - 48 && y1 - y0 <= H - 48) break;
+    }
+    if (b[0] === b[2] && b[1] === b[3]) z = Math.min(z, 16);
+    const [x0, y1] = project(b[0], b[1], z), [x1, y0] = project(b[2], b[3], z);
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    draw();
+  }
+
+  // ---- background tiles, reused between draws
+  const have = new Map();
+  let failed = 0;
+  function placeTiles() {
+    const ox = cx - W / 2, oy = cy - H / 2, n = 2 ** z;
+    layer.setAttribute('transform', `translate(${bx - ox},${by - oy})`);
+    if (!basemap) return;
+    const want = new Set();
+    for (let ty = Math.floor(oy / TILE); ty <= Math.floor((oy + H) / TILE); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      for (let tx = Math.floor(ox / TILE); tx <= Math.floor((ox + W) / TILE); tx++) {
+        const wx = ((tx % n) + n) % n, key = `${z}/${tx}/${ty}`;
+        want.add(key);
+        if (!have.has(key)) {
+          const img = new Image();
+          img.alt = ''; img.referrerPolicy = 'strict-origin-when-cross-origin'; img.decoding = 'async'; img.draggable = false;
+          img.onerror = () => { failed++; img.remove(); };
+          img.src = basemap.url.replaceAll('{z}', z).replaceAll('{x}', wx).replaceAll('{y}', ty);
+          img.dataset.x = tx; img.dataset.y = ty;
+          have.set(key, img); tiles.append(img);
+        }
+      }
+    }
+    for (const [key, img] of have) {
+      if (!want.has(key)) { img.remove(); have.delete(key); continue; }
+      img.style.left = `${img.dataset.x * TILE - bx}px`; img.style.top = `${img.dataset.y * TILE - by}px`;
+    }
+    tiles.style.transform = `translate(${bx - ox}px,${by - oy}px)`;
+  }
+
+  // ---- points, re-projected when the zoom changes
+  let screen = [];  // [index, x, y] of every point, for picking the nearest
+  function dot(f, on) {
+    const [x, y] = at(...f.at);
+    return svgEl('circle', { cx: x, cy: y, r: on ? 8 : 5.5, fill: colour(f.k), stroke: on ? 'var(--ink)' : 'var(--surface)', 'stroke-width': on ? 3 : 1.5 });
+  }
+  function draw() {
+    bx = Math.round(cx - W / 2); by = Math.round(cy - H / 2);
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    plot.style.height = `${H}px`;
+    screen = [];
+    const parts = feats.map((f, i) => { screen.push([i, ...at(...f.at)]); return dot(f, false); });
+    if (centre?.radius_m) {
+      const [x, y] = at(centre.longitude, centre.latitude);
+      const r = centre.radius_m / (40075016.686 * Math.cos(centre.latitude * Math.PI / 180)) * world(z);
+      parts.unshift(svgEl('circle', { cx: x, cy: y, r, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '6 5', opacity: .7 }));
+    }
+    if (selected !== null) parts.push(dot(feats[selected], true));
+    if (centre) {
+      const [x, y] = at(centre.longitude, centre.latitude);
+      parts.push(svgEl('circle', { cx: x, cy: y, r: 7, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 3 }));
+    }
+    layer.replaceChildren(...parts);
+    zin.disabled = z >= MAXZ; zout.disabled = z <= MINZ;
+    placeTiles();
+  }
+
+  function zoomBy(dz, px = W / 2, py = H / 2) {
+    const nz = Math.max(MINZ, Math.min(MAXZ, z + dz));
+    if (nz === z) return;
+    const k = 2 ** (nz - z), wx = cx - W / 2 + px, wy = cy - H / 2 + py;
+    cx = wx * k - px + W / 2; cy = wy * k - py + H / 2; z = nz;
+    draw();
+  }
+  zin.addEventListener('click', () => zoomBy(1));
+  zout.addEventListener('click', () => zoomBy(-1));
+  zfit.addEventListener('click', fit);
+
+  // ---- choosing a record
+  const rows = [];
+  let view = 'map', bring = false;  // bring: chosen in the list, so move the map to it when it is next shown
+  const hint = () => read.replaceChildren(el('span', 'none', `Select ${view === 'map' ? 'a point' : 'a row'} to see its details.`));
+  function select(i) {
+    selected = i; bring = i !== null && view === 'list';
+    where.disabled = i === null;
+    ask.disabled = i === null;
+    rows.forEach((r, k) => { r.classList.toggle('on', k === i); k === i ? r.setAttribute('aria-current', 'true') : r.removeAttribute('aria-current'); });
+    if (i === null) { hint(); draw(); return; }
+    const dl = el('dl');
+    m.columns.forEach((_, c) => dl.append(el('dt', '', m.labels[c]), el('dd', '', show(feats[i].p[c]))));
+    read.replaceChildren(dl);
+    draw();
+  }
+  const describe = i => m.columns.map((_, c) => `${m.labels[c]}: ${show(feats[i].p[c])}`).join('; ');
+  ask.addEventListener('click', () => {
+    if (selected === null) return;
+    const text = `On the map "${m.title}"${m.subtitle ? ` (${m.subtitle})` : ''}, tell me more about this point: ${describe(selected)}.`
+      .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').slice(0, 1500);
+    const told = t => { if (selected !== null) read.append(el('p', 'none', t)); };
+    request('ui/message', { role: 'user', content: [{ type: 'text', text }] })
+      .then(x => told(x?.isError ? 'The question wasn’t accepted. You can try again.' : 'Continue in the conversation.'),
+            () => told('Couldn’t confirm that the question was sent.'));
+  });
+  function pickAt(clientX, clientY) {
+    const r = plot.getBoundingClientRect(), px = clientX - r.left + cx - W / 2 - bx, py = clientY - r.top + cy - H / 2 - by;
+    let best = null, dist = 14 ** 2;
+    for (const [i, x, y] of screen) { const dd = (x - px) ** 2 + (y - py) ** 2; if (dd < dist) { dist = dd; best = i; } }
+    select(best);
+  }
+
+  // ---- dragging, clicking, keys
+  let down = null;
+  plot.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    down = { x: e.clientX, y: e.clientY, cx, cy, moved: false };
+    plot.setPointerCapture(e.pointerId);
+  });
+  plot.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!down.moved && dx * dx + dy * dy < 16) return;
+    down.moved = true; plot.classList.add('drag');
+    cx = down.cx - dx; cy = down.cy - dy;
+    placeTiles();
+  });
+  const end = e => {
+    if (!down) return;
+    const was = down; down = null; plot.classList.remove('drag');
+    if (!was.moved && e.type === 'pointerup') pickAt(e.clientX, e.clientY);
+  };
+  plot.addEventListener('pointerup', end);
+  plot.addEventListener('pointercancel', end);
+  plot.addEventListener('dblclick', e => { const r = plot.getBoundingClientRect(); zoomBy(1, e.clientX - r.left, e.clientY - r.top); });
+  // The wheel scrolls the conversation; with Ctrl or ⌘ (and pinch on a trackpad) it zooms the map.
+  let wheel = 0;
+  plot.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    wheel += e.deltaY;
+    if (Math.abs(wheel) < 40) return;
+    const r = plot.getBoundingClientRect();
+    zoomBy(wheel < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); wheel = 0;
+  }, { passive: false });
+  plot.addEventListener('keydown', e => {
+    const pan = { ArrowRight: [80, 0], ArrowLeft: [-80, 0], ArrowDown: [0, 80], ArrowUp: [0, -80] }[e.key];
+    if (pan) { e.preventDefault(); cx += pan[0]; cy += pan[1]; placeTiles(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(1); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(-1); }
+  });
+
+  // ---- list view
+  const table = el('div', 'wide');
+  {
+    const t = el('table'), head = el('tr'), thead = el('thead'), body = el('tbody');
+    const numeric = m.columns.map((_, c) => feats.some(f => isNum(f.p[c])) && feats.every(f => f.p[c] == null || isNum(f.p[c])));
+    m.labels.forEach((h, c) => { const n = el('th', numeric[c] ? 'num' : '', h); n.scope = 'col'; head.append(n); });
+    thead.append(head);
+    feats.forEach((f, i) => {
+      const tr = el('tr');
+      f.p.forEach((v, c) => {
+        const td = el('td', numeric[c] ? 'num' : '');
+        if (c === 0 && groups.length) { const k = el('i'); k.style.background = colour(f.k); td.append(k); }
+        td.append(show(v)); tr.append(td);
+      });
+      tr.tabIndex = 0;
+      const choose = () => select(i);
+      tr.addEventListener('click', choose);
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+      rows.push(tr); body.append(tr);
+    });
+    t.append(thead, body);
+    table.append(t);
+  }
+  function setView(v) {
+    view = v;
+    tabs.forEach((bt, i) => bt.setAttribute('aria-pressed', String((i === 0) === (v === 'map'))));
+    for (const n of [plot, legend]) n.style.display = v === 'map' ? '' : 'none';
+    table.style.display = v === 'map' ? 'none' : '';
+    if (v === 'map' && plot.clientWidth && plot.clientWidth !== W) fit();
+    where.hidden = v === 'map';
+    if (selected === null) hint();
+    if (v === 'map' && bring) {
+      const [lon, lat] = feats[selected].at;
+      bring = false; [cx, cy] = project(lon, lat, z); draw();
+    }
+  }
+  where.addEventListener('click', () => { setView('map'); plot.focus({ preventScroll: true }); });
+  tabs[0].addEventListener('click', () => setView('map'));
+  tabs[1].addEventListener('click', () => setView('list'));
+
+  // ---- notes and source
+  const notes = el('div', 'notes');
+  for (const n of d.notes || []) notes.append(el('p', '', n));
+  const s = d.source || {}, src = el('p', '', 'Source: ');
+  if (/^https:\/\//.test(s.url || '')) {
+    const a = el('a', '', s.dataset || s.url); a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+    a.addEventListener('click', e => { e.preventDefault(); request('ui/open-link', { url: s.url }).catch(() => {}); });
+    src.append(a);
+  } else src.append(s.dataset || s.portal || 'the portal');
+  src.append([s.publisher && `, ${s.publisher}`, s.portal && `, on ${s.portal}`, s.period?.[1] && `, data to ${s.period[1]}`, s.license && `. ${s.license}`].filter(Boolean).join('') + '.');
+  notes.append(src);
+  const tileNote = el('p', '', 'The background map could not be loaded here; the records are drawn without it.');
+  tileNote.hidden = true;
+  notes.append(tileNote);
+  setTimeout(() => { if (failed && !tiles.querySelector('img')) tileNote.hidden = false; }, 4000);
+
+  app.replaceChildren(header, ...(legend.children.length ? [legend] : []), plot, table, pick, notes);
+  setView('map'); fit(); select(null);
+  new ResizeObserver(() => {
+    if (table.style.display === 'none' && plot.clientWidth && Math.abs(plot.clientWidth - W) > 1) {
+      const keep = [cx / world(z), cy / world(z)];
+      W = Math.max(260, Math.floor(plot.clientWidth)); H = W < 420 ? 300 : 380;
+      [cx, cy] = [keep[0] * world(z), keep[1] * world(z)]; draw();
+    }
+  }).observe(plot);
+}
+
+request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'opendataiq-map', version: '1' }, appCapabilities: {} })
+  .then(r => { canAsk = !!r?.hostCapabilities?.message; applyContext(r?.hostContext || {}); }, () => {})
+  .then(() => notify('ui/notifications/initialized', {}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OpenDataIQ chart</title>
+<style>
+/* In-chat chart for ckan_show_chart. No external resources, so the default MCP Apps CSP is enough.
+   Host style variables are used when provided, with these fallbacks. Series colours are in a fixed order checked
+   for colour-blind readers; four fall below 3:1 on a light page, which is why the table view must stay. */
+:root{color-scheme:light dark;
+  --ink:var(--color-text-primary,light-dark(#191919,#efefef));
+  --muted:var(--color-text-secondary,light-dark(#5f5f5b,#a9a8a2));
+  --rule:var(--color-border-primary,light-dark(#dddcd5,#403f3b));
+  --surface:var(--color-background-primary,light-dark(#ffffff,#262624));
+  --wash:light-dark(rgb(0 0 0/.05),rgb(255 255 255/.08));
+  --s0:light-dark(#257de0,#338ced);--s1:light-dark(#f47230,#e76624);--s2:light-dark(#00b894,#00a888);
+  --s3:light-dark(#f2a600,#d28e05);--s4:light-dark(#ee7fac,#e24d8b);--s5:light-dark(#008a17,#0aac23);
+  --other:light-dark(#8d8c86,#85847e);
+  --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:transparent;color:var(--ink);font:14px/1.45 var(--font)}
+#app{padding:8px 4px}
+header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+h2{font-size:16px;line-height:1.3;font-weight:600;margin:0;overflow-wrap:anywhere}
+.sub{margin:2px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+button{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:8px;padding:5px 12px;min-height:32px;cursor:pointer}
+button:hover:not(:disabled){background:var(--wash)}
+button:disabled{color:var(--muted);cursor:default}
+:focus-visible{outline:2px solid var(--s0);outline-offset:2px}
+.switch{display:flex;flex:none}
+.switch button:first-child{border-radius:8px 0 0 8px;border-right:0}
+.switch button:last-child{border-radius:0 8px 8px 0}
+.switch [aria-pressed=true]{background:var(--wash);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+.legend li{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.legend i{width:12px;height:12px;border-radius:3px;flex:none}
+.legend.lines i{height:3px;width:16px;border-radius:2px}
+#plot{margin-top:10px;border-radius:4px}
+svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+svg text{fill:var(--muted);font:12px var(--font);font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:minmax(64px,var(--label,30%)) minmax(0,1fr);gap:10px;align-items:center;padding:3px 0;border-radius:4px;cursor:pointer}
+.row:hover,.row.on{background:var(--wash)}
+.name{text-align:right;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.line{display:flex;align-items:center;min-height:20px}
+.line+.line{margin-top:-4px}
+.bar{height:16px;flex:none;min-width:1px}
+.grouped .bar{height:10px}
+.grouped .line{min-height:14px}
+.grouped .line+.line{margin-top:0}
+.bar.tip{border-radius:0 4px 4px 0}
+.bar+.bar{border-left:2px solid var(--surface)}
+.part .bar{-webkit-mask:repeating-linear-gradient(135deg,#000 0 3px,rgb(0 0 0/.25) 3px 6px);mask:repeating-linear-gradient(135deg,#000 0 3px,rgb(0 0 0/.25) 3px 6px)}
+.val{margin:0 6px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.none{color:var(--muted)}
+.pick{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule);min-height:52px}
+#read{font-size:13px;overflow-wrap:anywhere}
+#read b{font-weight:600}
+#ask{flex:none}
+.wide{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+th{font-weight:600;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:400}
+.notes{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.notes p{margin:3px 0;overflow-wrap:anywhere}
+a{color:inherit}
+.msg{margin:0;padding:16px 4px;color:var(--muted)}
+@media(max-width:480px){header,.pick{flex-direction:column;align-items:stretch}.switch{align-self:flex-start}button{min-height:44px}}
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">Waiting for the chart…</p></main>
+<script>
+{
+// ---------------------------------------------------------------- MCP Apps messaging (JSON-RPC 2.0 over postMessage)
+let nextId = 1;
+const pending = new Map();
+const post = msg => window.parent.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+const request = (method, params) => new Promise((resolve, reject) => {
+  const id = nextId++; pending.set(id, { resolve, reject }); post({ id, method, params });
+});
+const notify = (method, params) => post({ method, params });
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent) return;
+  const m = e.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+  if (m.id !== undefined && !m.method) {
+    const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+    m.error ? p.reject(m.error) : p.resolve(m.result);
+    return;
+  }
+  if (m.method === 'ui/notifications/tool-input') { if (!drawn) say('Adding up the data…'); }
+  else if (m.method === 'ui/notifications/tool-result') showResult(m.params || {});
+  else if (m.method === 'ui/notifications/tool-cancelled') say('The chart was cancelled.');
+  else if (m.method === 'ui/notifications/host-context-changed') applyContext(m.params || {});
+  else if ((m.method === 'ui/resource-teardown' || m.method === 'ping') && m.id !== undefined) post({ id: m.id, result: {} });
+});
+
+function applyContext(ctx) {
+  const root = document.documentElement;
+  if (ctx.theme) root.dataset.theme = ctx.theme;
+  for (const [k, v] of Object.entries(ctx.styles?.variables || {}))
+    if (k.startsWith('--') && typeof v === 'string') root.style.setProperty(k, v);
+}
+
+let lastH = 0;
+new ResizeObserver(() => {
+  // The content's own height: documentElement.scrollHeight never drops below the iframe's height.
+  const box = document.body.getBoundingClientRect(), h = Math.ceil(box.height);
+  if (h && h !== lastH) { lastH = h; notify('ui/notifications/size-changed', { width: Math.ceil(box.width), height: h }); }
+}).observe(document.body);
+
+// ---------------------------------------------------------------- helpers
+// Text from datasets is only ever set through textContent, never parsed as HTML.
+const app = document.getElementById('app');
+let drawn = false, canAsk = false;
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function svgEl(tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function say(text) { app.replaceChildren(el('p', 'msg', text)); }
+
+const isNum = v => typeof v === 'number';
+const number = v => !isNum(v) ? 'no data' : v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+const exact = v => !isNum(v) ? 'no data' : v.toLocaleString(undefined, { maximumFractionDigits: 6 });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function showResult(res) {
+  const text = (res.content || []).map(c => c.text || '').join(' ');
+  let d = res.structuredContent;
+  if (!d?.chart) { try { d = JSON.parse(text); } catch { d = null; } }  // hosts that pass only the text on
+  if (res.isError || !d?.chart) { say('The chart could not be made.'); return; }
+  render(d);
+}
+
+// ---------------------------------------------------------------- the chart
+function render(d) {
+  const c = d.chart, rows = d.rows || [];
+  drawn = true;
+  if (!rows.length) { say('No records matched, so there is nothing to draw.'); return; }
+  const series = c.series?.length ? c.series : [c.value];
+  const many = !!c.series?.length;
+  const why = new Map((d.incomplete || []).map(i => [i.value, i.reason]));
+  const colour = i => series[i] === 'Other' && i === series.length - 1 && many ? 'var(--other)' : `var(--s${i})`;
+  const label = g => {
+    if (g === null) return '(blank)';
+    const m = c.time === 'month' && /^(\d{4})-(\d\d)$/.exec(g);
+    return m ? `${MONTHS[m[2] - 1]} ${m[1]}` : c.names?.[g] || String(g);
+  };
+  const figures = r => many ? series.map((s, i) => `${s} ${exact(r[i + 1])}`).join(' · ') : exact(r[1]);
+
+  let chosen = null, pinned = null, mark = () => {};
+  const read = el('div'), ask = el('button', '', 'Ask about this');
+  read.id = 'read'; read.setAttribute('aria-live', 'polite');
+  ask.id = 'ask'; ask.type = 'button'; ask.disabled = true; ask.hidden = !canAsk;
+  const hint = () => read.replaceChildren(el('span', 'none', `Select a ${c.time || 'bar'} to see its figures.`));
+  function show(i) {
+    chosen = i;
+    mark(i);
+    if (i === null) { hint(); return; }
+    const r = rows[i];
+    read.replaceChildren(el('b', '', label(r[0])), ': ' + figures(r) + (why.has(r[0]) ? ` (incomplete: ${why.get(r[0])})` : ''));
+  }
+  const pin = i => { pinned = i; ask.disabled = i === null; show(i); };
+  ask.addEventListener('click', () => {
+    if (pinned === null) return;
+    const r = rows[pinned], part = why.has(r[0]) ? ` This ${c.time} is incomplete: ${why.get(r[0])}.` : '';
+    const text = `In the chart "${c.title}" (${c.subtitle}), tell me more about ${label(r[0])}: ${figures(r)}.${part}`
+      .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').slice(0, 1500);
+    const told = t => { if (pinned !== null) read.replaceChildren(el('span', '', t)); };
+    request('ui/message', { role: 'user', content: [{ type: 'text', text }] })
+      .then(x => told(x?.isError ? 'The question wasn’t accepted. You can try again.' : 'Continue in the conversation.'),
+            () => told('Couldn’t confirm that the question was sent.'));
+  });
+
+  // The chart is one tab stop; arrow keys move between groups, with the same readout as the pointer.
+  const plot = el('div'); plot.id = 'plot'; plot.tabIndex = 0;
+  plot.setAttribute('role', 'group');
+  plot.setAttribute('aria-label', `${c.title}. ${c.subtitle}. Use the arrow keys to read each ${c.time || 'bar'}, or switch to the table.`);
+  plot.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    pin(pinned === null ? (step > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, pinned + step)));
+  });
+  plot.addEventListener('pointerleave', () => show(pinned));
+
+  const table = el('div', 'wide');
+  let view = 'chart';
+  const redraw = c.type === 'line' ? lines : bars;
+
+  function bars() {
+    const box = el('div', c.stacked || !many ? '' : 'grouped');
+    const total = r => c.stacked ? r.slice(1).reduce((a, v) => a + (v || 0), 0) : null;
+    const nums = rows.flatMap(r => c.stacked ? [total(r)] : r.slice(1)).filter(isNum);
+    const lo = Math.min(0, ...nums), span = (Math.max(0, ...nums) - lo) || 1;
+    const longest = Math.max(...rows.map(r => label(r[0]).length));
+    box.style.setProperty('--label', longest <= 8 ? '64px' : longest <= 20 ? '26%' : '38%');
+    const items = rows.map((r, i) => {
+      const part = why.has(r[0]), row = el('div', part ? 'row part' : 'row'), cell = el('div');
+      const star = part ? ' *' : '';
+      const bar = (v, k, tip) => {
+        const b = el('span', tip ? 'bar tip' : 'bar');
+        b.style.width = `${Math.abs(v) / span * 78}%`;  // the rest of the track leaves room for the figure
+        b.style.background = colour(k);
+        return b;
+      };
+      if (c.stacked) {
+        const line = el('div', 'line'), last = r.slice(1).findLastIndex(v => v > 0);
+        r.slice(1).forEach((v, k) => { if (v > 0) line.append(bar(v, k, k === last)); });
+        line.append(el('span', 'val', number(total(r)) + star));
+        cell.append(line);
+      } else r.slice(1).forEach((v, k) => {
+        const line = el('div', 'line');
+        if (isNum(v)) {
+          const b = bar(v, k, v >= 0);
+          b.style.marginLeft = `${(Math.min(v, 0) - lo) / span * 78}%`;
+          line.append(b, el('span', 'val', number(v) + star));
+        } else line.append(el('span', 'val none', 'no data'));
+        cell.append(line);
+      });
+      row.append(el('div', 'name', label(r[0])), cell);
+      row.addEventListener('pointerenter', () => show(i));
+      row.addEventListener('click', () => pin(i));
+      box.append(row);
+      return row;
+    });
+    mark = i => items.forEach((n, k) => n.classList.toggle('on', k === i));
+    plot.replaceChildren(box);
+  }
+
+  function lines() {
+    const W = Math.max(260, Math.floor(plot.clientWidth || 600)), H = W < 420 ? 220 : 260;
+    const nums = rows.flatMap(r => r.slice(1)).filter(isNum);
+    const hi = Math.max(0, ...nums), lo = Math.min(0, ...nums);
+    const raw = (hi - lo || 1) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+    const ticks = [];
+    for (let k = Math.floor(lo / step); k * step < hi + step * .999; k++) ticks.push(+(k * step).toPrecision(12));
+    const top = ticks[ticks.length - 1], bottom = ticks[0];
+    const compact = Math.max(Math.abs(top), Math.abs(bottom)) >= 10000;
+    const tick = v => compact ? v.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 }) : v.toLocaleString(undefined, { maximumFractionDigits: 6 });
+    const L = Math.max(...ticks.map(t => tick(t).length)) * 7 + 12, R = 18, T = 10, B = 26;
+    const x = i => L + (W - L - R) * (rows.length > 1 ? i / (rows.length - 1) : .5);
+    const y = v => T + (H - T - B) * (top - v) / (top - bottom || 1);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+    // A fixed height: one that followed the width would keep a scrollbar flickering on and off.
+    svg.style.height = `${H}px`;
+    for (const t of ticks) {
+      svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: 'var(--rule)', 'stroke-width': 1 }),
+        svgEl('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end' }, tick(t)));
+    }
+    const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - L - R) / (c.time === 'month' ? 68 : 46))));
+    rows.forEach((r, i) => {
+      if ((rows.length - 1 - i) % every) return;
+      const edge = i === rows.length - 1 && c.time === 'month';
+      svg.append(svgEl('text', { x: edge ? W : x(i), y: H - 6, 'text-anchor': edge ? 'end' : 'middle' }, label(r[0])));
+    });
+    const hair = svgEl('line', { y1: T, y2: H - B, stroke: 'var(--muted)', 'stroke-width': 1, visibility: 'hidden' });
+    svg.append(hair);
+    series.forEach((_, k) => {
+      const at = i => rows[i]?.[k + 1];
+      const part = i => why.has(rows[i][0]);
+      for (let i = 1; i < rows.length; i++) {
+        if (!isNum(at(i)) || !isNum(at(i - 1))) continue;
+        const a = { x1: x(i - 1), y1: y(at(i - 1)), x2: x(i), y2: y(at(i)), stroke: colour(k), 'stroke-width': 2, 'stroke-linecap': 'round' };
+        if (part(i) || part(i - 1)) a['stroke-dasharray'] = '3 5';
+        svg.append(svgEl('line', a));
+      }
+      rows.forEach((r, i) => {
+        if (!isNum(at(i))) return;
+        const alone = !isNum(at(i - 1)) && !isNum(at(i + 1));
+        if (rows.length > 30 && !part(i) && !alone) return;
+        svg.append(svgEl('circle', { cx: x(i), cy: y(at(i)), r: 4, fill: part(i) ? 'var(--surface)' : colour(k), stroke: part(i) ? colour(k) : 'var(--surface)', 'stroke-width': 2 }));
+      });
+    });
+    const dots = series.map((_, k) => svgEl('circle', { r: 6, fill: colour(k), stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }));
+    svg.append(...dots);
+    const nearest = e => {
+      const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) * W / b.width;
+      return Math.max(0, Math.min(rows.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, rows.length - 1)))));
+    };
+    svg.addEventListener('pointermove', e => { const i = nearest(e); if (i !== chosen) show(i); });
+    svg.addEventListener('click', e => pin(nearest(e)));
+    mark = i => {
+      hair.setAttribute('visibility', i === null ? 'hidden' : 'visible');
+      if (i !== null) { hair.setAttribute('x1', x(i)); hair.setAttribute('x2', x(i)); }
+      dots.forEach((n, k) => {
+        const v = i === null ? null : rows[i][k + 1];
+        n.setAttribute('visibility', isNum(v) ? 'visible' : 'hidden');
+        if (isNum(v)) { n.setAttribute('cx', x(i)); n.setAttribute('cy', y(v)); }
+      });
+    };
+    plot.replaceChildren(svg);
+  }
+
+  function fillTable() {
+    const t = el('table'), head = el('tr'), hr = el('thead'), body = el('tbody');
+    for (const h of [c.group, ...series]) { const n = el('th', '', h); n.scope = 'col'; head.append(n); }
+    hr.append(head);
+    for (const r of rows) {
+      const tr = el('tr');
+      tr.append(el('td', '', label(r[0]) + (why.has(r[0]) ? ' *' : '')), ...r.slice(1).map(v => el('td', isNum(v) ? '' : 'none', exact(v))));
+      body.append(tr);
+    }
+    t.append(hr, body);
+    table.replaceChildren(t);
+  }
+
+  // ---- frame
+  const header = el('header'), words = el('div'), sw = el('div', 'switch');
+  words.append(el('h2', '', c.title), el('p', 'sub', c.subtitle));
+  sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Show as');
+  const tabs = ['Chart', 'Table'].map(n => { const b = el('button', '', n); b.type = 'button'; return b; });
+  sw.append(...tabs);
+  header.append(words, sw);
+  const legend = el('ul', c.type === 'line' ? 'legend lines' : 'legend');
+  if (many) series.forEach((n, i) => { const li = el('li'), k = el('i'); k.style.background = colour(i); li.append(k, n); legend.append(li); });
+  const pick = el('div', 'pick'); pick.append(read, ask);
+  const setView = v => {
+    view = v;
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (v === 'chart'))));
+    plot.hidden = pick.hidden = legend.hidden = v !== 'chart';
+    plot.style.display = legend.style.display = pick.style.display = v === 'chart' ? '' : 'none';
+    table.style.display = v === 'chart' ? 'none' : '';
+  };
+  tabs[0].addEventListener('click', () => setView('chart'));
+  tabs[1].addEventListener('click', () => setView('table'));
+
+  const notes = el('div', 'notes');
+  const shown = rows.filter(r => why.has(r[0]));
+  if (shown.length) {
+    const byReason = new Map();
+    for (const [g] of shown) byReason.set(why.get(g), [...(byReason.get(why.get(g)) || []), label(g)]);
+    const how = c.type === 'line' ? 'dashed line, hollow points' : 'striped';
+    notes.append(el('p', '', `* Incomplete (${how}): ` + [...byReason].map(([reason, names]) => `${names.join(', ')}: ${reason}`).join('; ') + '.'));
+  }
+  if (!c.time && d.total_groups > rows.length) notes.append(el('p', '', `Showing the top ${rows.length} of ${number(d.total_groups)}.`));
+  for (const n of d.notes || []) notes.append(el('p', '', n));
+  const s = d.source || {}, src = el('p', '', 'Source: ');
+  if (/^https:\/\//.test(s.url || '')) {
+    const a = el('a', '', s.dataset || s.url); a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+    a.addEventListener('click', e => { e.preventDefault(); request('ui/open-link', { url: s.url }).catch(() => {}); });
+    src.append(a);
+  } else src.append(s.dataset || s.portal || 'the portal');
+  src.append([s.publisher && `, ${s.publisher}`, s.portal && `, on ${s.portal}`, s.period?.[1] && `, data to ${s.period[1]}`, s.license && `. ${s.license}`].filter(Boolean).join('') + '.');
+  notes.append(src);
+
+  app.replaceChildren(header, ...(many ? [legend] : []), plot, table, pick, notes);
+  fillTable(); setView('chart'); redraw(); hint();
+  if (c.type === 'line') {
+    let w = plot.clientWidth;
+    new ResizeObserver(() => {
+      if (view === 'chart' && plot.clientWidth && plot.clientWidth !== w) { w = plot.clientWidth; lines(); mark(chosen); }
+    }).observe(plot);
+  }
+}
+
+request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'opendataiq-chart', version: '2' }, appCapabilities: {} })
+  .then(r => { canAsk = !!r?.hostCapabilities?.message; applyContext(r?.hostContext || {}); }, () => {})
+  .then(() => notify('ui/notifications/initialized', {}));
+}
+</script>
+</body>
+</html>
